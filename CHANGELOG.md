@@ -11,6 +11,22 @@ Save chats from 15 AI platforms to PDF, Word, PNG, Markdown, HTML, JSON or text.
 4. Click the Archiv AI icon, then **Export this chat**, or press Alt+Shift+E.
 5. Click **Open dashboard** in the popup. Use **Settings → Add sample chats** to see the dashboard filled in.
 
+## What's new in v1.1.0
+Rolls up 1.0.7 and 1.0.8: eye toggle for every tool, 12 languages, Export settings tab, popup site search.
+
+## What's new in v1.0.8
+- **Site search in the popup.** A row of quick AI-site icons with a search button. Click search, type, press Enter or click a result to open any of the 239 tools in a new tab. Arrow keys work. Tools you hid with the eye button are left out.
+
+## What's new in v1.0.7
+- **Show/hide any tool.** Every card on Supported sites has an eye button. Hidden tools lose the in-page button and token meter and drop out of the quick menu. New Visible/Hidden filter plus Show all / Hide all.
+- **12 languages.** Settings › Language (also in the popup): English, 简体中文, 繁體中文, 日本語, 한국어, Español, Français, Deutsch, Português (Brasil), Русский, العربية (right-to-left), हिन्दी. Automatic follows the browser. Long help paragraphs and the in-page button/meter stay English.
+- **Export settings.** Settings › Export: filename format (9 patterns), thinking content, chat time, source URL, font size, Markdown image saving (ask / ZIP / Base64 / original URLs); PDF cover, table of contents, author, export time, chat link, message count; cited links, role display (avatar + name / name / avatar), new page per prompt; 8 themes, 7 page sizes, orientation, content scale, margins, page numbers and position, header toggle, custom footer; live Preview.
+- Needs Chrome 131+ for PDF headers, footers and page numbers.
+
+## What's new in v1.0.6
+- **Website link.** The popup footer, the dashboard About section and the Chrome extensions page now link to https://www.socialmania99.com. The Archiv AI site link was renamed "Archiv AI site" in the dashboard.
+- No other changes. Your saved chats and settings carry over.
+
 ## What's new in v1.0.5
 - **Token and context meter.** A live gauge (tokens used / context window, with a green, amber, red ring) sits above the round button on known AI sites. Click it for your tokens vs the AI's tokens, messages, room left and about how many more exchanges fit. The popup shows the same numbers for any tab, and **Live meter on page** adds the gauge to sites that are not auto-loaded (the other web tools in the directory, and self-hosted UIs). Window size: your choice per site, else the model name found on the page (GPT, Claude, Gemini, DeepSeek, Qwen, Kimi, Grok, Llama, Mistral and more), else a typical size for the site, else 128K. Tokens are estimated locally (about ±15%; each AI uses its own tokenizer) and chat apps may cap below the model's published window, so every size can be changed. Settings: Dashboard > Settings > Token meter. Nothing is sent anywhere. Desktop apps, IDE plugins and phone apps (35 of the 239 entries) have no web page, so there is nothing to read.
 
