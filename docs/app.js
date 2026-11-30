@@ -6,20 +6,6 @@
   var yr = document.getElementById('yr'); if (yr) yr.textContent = new Date().getFullYear();
 
 
-  // click-to-load YouTube video (no outside request until the visitor presses play)
-  var vp = document.getElementById('vplay');
-  if (vp) {
-    vp.addEventListener('click', function () {
-      var f = document.createElement('iframe');
-      f.src = 'https://www.youtube-nocookie.com/embed/' + vp.getAttribute('data-yt') + '?autoplay=1&rel=0&modestbranding=1';
-      f.title = 'Archiv AI walkthrough video';
-      f.allow = 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen';
-      f.setAttribute('allowfullscreen', '');
-      f.referrerPolicy = 'strict-origin-when-cross-origin';
-      vp.parentNode.replaceChild(f, vp);
-    });
-  }
-
   // mobile menu
   var menu = document.getElementById('menu'), nav = document.getElementById('nav');
   if (menu) {
@@ -33,8 +19,11 @@
     ['assets/shot-inbox.webp', 'The Inbox: each export arrives as a recent copy with suggested tags and Save to vault, Preview, Export and Discard.'],
     ['assets/shot-library.webp', 'The library: search every saved chat, filter by site, folder or tag, and find text inside a chat.'],
     ['assets/shot-export.webp', 'The export page: one format menu, message selection, redaction, themes and a scrollable preview.'],
-    ['assets/shot-sites.webp', 'The Supported sites directory: 239 tools with logos, status and filters.'],
-    ['assets/shot-dashboard-dark.webp', 'The same dashboard in dark mode: navy track, blue moon knob.']
+    ['assets/shot-sites.webp', 'Supported sites: 239 tools with an eye button on every card. Dimmed cards are hidden from the page button and quick menu.'],
+    ['assets/shot-dashboard-dark.webp', 'The same dashboard in dark mode: navy track, blue moon knob.'],
+    ['assets/shot-languages.webp', 'Settings › Language: 12 languages. Here the dashboard is in Spanish.'],
+    ['assets/shot-export-settings.webp', 'Settings › Export: eight PDF themes, page size, orientation, scale, margins, page numbers and more.'],
+    ['assets/shot-popup-search.webp', 'Search icon in the popup: type a name and open any AI site in a new tab.']
   ];
   var tabs = document.querySelectorAll('.tab'), img = document.getElementById('shot'), cap = document.getElementById('cap');
   tabs.forEach(function (t) {
