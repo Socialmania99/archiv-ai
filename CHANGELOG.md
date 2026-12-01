@@ -11,6 +11,10 @@ Save chats from 15 AI platforms to PDF, Word, PNG, Markdown, HTML, JSON or text.
 4. Click the Archiv AI icon, then **Export this chat**, or press Alt+Shift+E.
 5. Click **Open dashboard** in the popup. Use **Settings → Add sample chats** to see the dashboard filled in.
 
+## What's new in v1.1.5
+- **Right-click menu.** Right-click any chat page (or the Archiv AI toolbar icon): Open Preview, Export as MD, Export as JSON, Export as Word, Export as PDF, Sync to Notion, Copy as MD, Copy as JSON, Go to Settings. Export items open the export page and download straight away; Copy items copy the chat to your clipboard and show a green ✓ on the icon. These one-off jobs stay out of the Inbox. Menu names follow your language setting.
+- New permissions for Copy: `offscreen` and `clipboardWrite` (used only by the two Copy items).
+
 ## What's new in v1.1.0
 Rolls up 1.0.7 and 1.0.8: eye toggle for every tool, 12 languages, Export settings tab, popup site search.
 

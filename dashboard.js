@@ -9,6 +9,8 @@ import { computeStats, activitySeries, compact, chatTokens } from './lib/stats.j
 import { makeSamples } from './lib/sample.js';
 import { toObsidianDoc, safeNoteName, safeFolder } from './lib/obsidian.js';
 import { findInChat, highlightHtml, stepMatch } from './lib/find.js';
+import { initI18n, LANGS, getLangPref, setLangPref } from './lib/i18n.js';
+import { mountExportSettings } from './lib/xsettings.js';
 import { parsePageId, testNotion } from './lib/notion.js';
 import { getNotion, setNotion, clearNotion, ensureNotionAccess, revokeNotionAccess } from './lib/notion-store.js';
 
@@ -63,7 +65,7 @@ const inboxTags = {};
 const ago2 = (t) => { const m = Math.round((Date.now() - t) / 60000); return m < 1 ? 'just now' : m < 60 ? m + ' min ago' : m < 1440 ? Math.round(m / 60) + ' h ago' : Math.round(m / 1440) + ' d ago'; };
 async function loadInbox() {
   const g = await chrome.storage.local.get(null);
-  inbox = Object.entries(g).filter(([k, v]) => k.startsWith('pending:') && !(v && v.merged)).map(([k, v]) => ({ ...v, pid: k.slice(8) })).sort((a, b) => (b.receivedAt || 0) - (a.receivedAt || 0));
+  inbox = Object.entries(g).filter(([k, v]) => k.startsWith('pending:') && !(v && (v.merged || v.ctx))).map(([k, v]) => ({ ...v, pid: k.slice(8) })).sort((a, b) => (b.receivedAt || 0) - (a.receivedAt || 0));
 }
 function dupStatus(c) {
   const key = chatKey(c);
@@ -378,27 +380,45 @@ function renderFoldersAll() {
 }
 const TIER_LABEL = { web: 'AUTO', local: 'SELF-HOSTED', via: 'VIA', app: 'NO WEB PAGE' };
 let sitesInit = false;
+let hiddenSites = new Set();
+const EYE_ON = '<svg viewBox="0 0 24 24"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
+const EYE_OFF = '<svg viewBox="0 0 24 24"><path d="M3 3l18 18"/><path d="M10.6 6.1A10.7 10.7 0 0 1 12 5c6.4 0 10 7 10 7a17 17 0 0 1-3.2 4M6.6 6.7A17 17 0 0 0 2 12s3.6 7 10 7a10 10 0 0 0 4.2-.9"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>';
+async function loadHidden() { try { hiddenSites = new Set((await chrome.storage.sync.get('hiddenSites')).hiddenSites || []); } catch { /* none */ } }
+const saveHidden = () => chrome.storage.sync.set({ hiddenSites: [...hiddenSites] }).catch(() => {});
+function shownList() {
+  const q = $('siteSearch').value.trim().toLowerCase(), cat = $('siteCat').value, tier = $('siteTier').value, vis = $('siteVis').value;
+  return SITES.filter((s) => (!cat || s.cat === cat)
+    && (!vis || (vis === 'hidden') === hiddenSites.has(s.id))
+    && (!tier || (tier === 'selectors' ? s.selectors : tier === 'web' ? s.tier === 'web' && !s.selectors : s.tier === tier))
+    && (!q || (s.name + ' ' + s.hosts.join(' ') + ' ' + s.cat).toLowerCase().includes(q)));
+}
 function renderSites() {
   if (!sitesInit) {
     sitesInit = true;
     $('siteCat').innerHTML = '<option value="">All categories</option>' + Object.entries(CV.CATEGORIES).map(([k, v]) => `<option value="${k}">${esc(v)}</option>`).join('');
-    ['siteSearch', 'siteCat', 'siteTier'].forEach((id) => $(id).addEventListener('input', renderSites));
+    ['siteSearch', 'siteCat', 'siteTier', 'siteVis'].forEach((id) => $(id).addEventListener('input', renderSites));
+    $('sitesAll').addEventListener('click', (e) => {
+      const b = e.target.closest('.eye'); if (!b) return;
+      e.preventDefault(); e.stopPropagation();
+      const id = b.dataset.eye; hiddenSites.has(id) ? hiddenSites.delete(id) : hiddenSites.add(id);
+      saveHidden(); renderSites();
+    });
+    const bulk = (hide) => { shownList().forEach((x) => (hide ? hiddenSites.add(x.id) : hiddenSites.delete(x.id))); saveHidden(); renderSites(); };
+    $('showAll').onclick = () => bulk(false); $('hideAll').onclick = () => bulk(true);
   }
-  const q = $('siteSearch').value.trim().toLowerCase(), cat = $('siteCat').value, tier = $('siteTier').value;
-  const list = SITES.filter((s) => (!cat || s.cat === cat)
-    && (!tier || (tier === 'selectors' ? s.selectors : tier === 'web' ? s.tier === 'web' && !s.selectors : s.tier === tier))
-    && (!q || (s.name + ' ' + s.hosts.join(' ') + ' ' + s.cat).toLowerCase().includes(q)));
+  const list = shownList();
   $('siteCount').textContent = `${list.length} of ${SITES.length} tools`;
   const card = (s) => {
     const open = s.url ? `href="${esc(s.url)}" target="_blank" rel="noopener"` : '';
     const badge = s.selectors ? (s.beta ? '<span class="beta">BETA</span>' : '<span class="ok">BUILT-IN</span>') : `<span class="beta tier-${s.tier}">${TIER_LABEL[s.tier]}</span>`;
     const saved = all.filter((c) => c.site === s.id).length;
-    return `<${s.url ? 'a' : 'div'} class="sitecard glass-in${s.tier === 'app' ? ' dim' : ''}" ${open} title="${esc(s.note || '')}">
+    const hid = hiddenSites.has(s.id);
+    return `<${s.url ? 'a' : 'div'} class="sitecard glass-in${s.tier === 'app' ? ' dim' : ''}${hid ? ' hid' : ''}" ${open} title="${esc(s.note || '')}">
       ${avatarHtml(s.id, s.name, 38)}
-      <div class="grow"><b>${esc(s.name)}</b>${badge}<div class="muted small">${s.note && !s.url ? esc(s.note) : (saved + ' saved · ' + esc(CV.CATEGORIES[s.cat]))}</div></div></${s.url ? 'a' : 'div'}>`;
+      <div class="grow"><b>${esc(s.name)}</b>${badge}<div class="muted small">${s.note && !s.url ? esc(s.note) : (saved + ' saved · ' + esc(CV.CATEGORIES[s.cat]))}</div></div><button type="button" class="eye" data-eye="${esc(s.id)}" aria-pressed="${!hid}" title="Show or hide this tool" aria-label="Show or hide this tool">${hid ? EYE_OFF : EYE_ON}</button></${s.url ? 'a' : 'div'}>`;
   };
   $('sitesAll').innerHTML = list.length ? list.map(card).join('') : '<div class="empty glass-in" style="grid-column:1/-1">No tools match.</div>';
-  const quick = SITES.filter((s) => s.auto && s.url).slice(0, 14);
+  const quick = SITES.filter((s) => s.auto && s.url && !hiddenSites.has(s.id)).slice(0, 14);
   $('siteMenu').innerHTML = quick.map((s) => `<a href="${esc(s.url)}" target="_blank" rel="noopener">${avatarHtml(s.id, s.name, 18)} ${esc(s.name)}</a>`).join('') + '<a href="#sites">All supported sites…</a>';
 }
 async function renderNotion() {
@@ -408,7 +428,20 @@ async function renderNotion() {
   $('nToken').value = ''; $('nToken').placeholder = cfg ? '•••• saved (paste a new one to replace)' : 'ntn_… or secret_…';
   $('nPage').value = cfg ? cfg.parentUrl || cfg.parentId : '';
 }
+let setInit = false;
 async function renderSettings() {
+  if (!setInit) {
+    setInit = true;
+    const sel = $('uiLang');
+    sel.innerHTML = LANGS.map(([c, n]) => `<option value="${c}">${esc(n)}</option>`).join('');
+    sel.onchange = () => setLangPref(sel.value);
+    document.querySelectorAll('.xtabs button').forEach((b) => b.addEventListener('click', () => {
+      document.querySelectorAll('.xtabs button').forEach((x) => x.classList.toggle('on', x === b));
+      $('setGeneral').hidden = b.dataset.tab !== 'general'; $('setExport').hidden = b.dataset.tab !== 'export';
+    }));
+    await mountExportSettings($('setExport'));
+  }
+  $('uiLang').value = await getLangPref();
   renderNotion();
   try {
     const e = await navigator.storage.estimate();
@@ -606,11 +639,13 @@ $('file').onchange = async () => {
 
 (async function init() {
   mountSidebar({ page: 'dashboard', title: 'Dashboard' });
+  await loadHidden();
   await loadInbox();
   all = await getAll();
   fillFilters();
   renderDashboard(); renderFoldersAll(); renderSites();
   route();
+  initI18n();
 })();
 
 // The service worker reuses this tab for new exports and asks it to switch view.

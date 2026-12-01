@@ -11,6 +11,8 @@ import { saveOrMerge, getChat } from './lib/db.js';
 import { suggestTags } from './lib/topics.js';
 import { chatKey, compareChats } from './lib/identity.js';
 import { getAll } from './lib/db.js';
+import { iconDataUri } from './lib/avatar.js';
+import { initI18n } from './lib/i18n.js';
 import { mountSidebar, renderSidebar } from './sidebar.js';
 import { conversationToNotion, sendToNotion, createChatDatabase, chatProps } from './lib/notion.js';
 import { toObsidianDoc, obsidianUri, safeNoteName } from './lib/obsidian.js';
@@ -22,7 +24,7 @@ const params = new URLSearchParams(location.search);
 const DEFAULTS = {
   format: 'pdf', keep: 'both', ...DEFAULT_STYLE,
   brandPdf: true, rSecrets: true, rEmails: false, rPhones: false,
-  filename: '{site} - {title} - {date}',
+  filename: '',
   obStyle: 'callouts', obVault: '', obFolder: 'AI Chats'
 };
 
@@ -42,6 +44,7 @@ async function loadSettings() {
   try {
     const { settings: s } = await chrome.storage.sync.get('settings');
     settings = { ...DEFAULTS, ...(s || {}) };
+    if (settings.filename === '{site} - {title} - {date}') settings.filename = '';   // old default: use the filename format from Settings
   } catch { /* defaults */ }
 }
 const persist = () => chrome.storage.sync.set({ settings }).catch(() => {});
@@ -117,6 +120,42 @@ function download(blob, name) {
   setTimeout(() => URL.revokeObjectURL(url), 10000);
 }
 
+const IMG_RE = /!\[([^\]]*)\]\((https?:\/\/[^)\s]+)\)/g;
+const blobToDataUri = (b) => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = rej; r.readAsDataURL(b); });
+/** Markdown download honouring "Markdown image saving": ask / zip / base64 / url. */
+async function downloadMarkdown(md, filename) {
+  const imgs = [...md.matchAll(IMG_RE)];
+  let mode = settings.mdImages || 'ask';
+  if (!imgs.length || mode === 'url') return download(new Blob([md], { type: 'text/markdown' }), filename);
+  if (mode === 'ask') mode = confirm(`This chat has ${imgs.length} image(s).\n\nOK = save a ZIP with the images\nCancel = keep the original links`) ? 'zip' : 'url';
+  if (mode === 'url') return download(new Blob([md], { type: 'text/markdown' }), filename);
+  toast('Fetching images…');
+  const files = []; const seen = new Map();
+  let out = md;
+  for (const [full, alt, url] of imgs) {
+    try {
+      let rep = seen.get(url);
+      if (!rep) {
+        const blob = await (await fetch(url)).blob();
+        if (mode === 'base64') rep = await blobToDataUri(blob);
+        else {
+          const ext = (blob.type.split('/')[1] || 'png').replace(/[^a-z0-9]/gi, '').slice(0, 4) || 'png';
+          const fn = `images/image-${files.length + 1}.${ext}`;
+          files.push({ name: fn, data: new Uint8Array(await blob.arrayBuffer()) });
+          rep = fn;
+        }
+        seen.set(url, rep);
+      }
+      out = out.split(full).join(`![${alt}](${rep})`);
+    } catch { /* leave that link as is */ }
+  }
+  if (mode === 'zip' && files.length) {
+    files.unshift({ name: filename, data: new TextEncoder().encode(out) });
+    return download(zip(files), filename.replace(/\.md$/, '') + '.zip');
+  }
+  download(new Blob([out], { type: 'text/markdown' }), filename);
+}
+
 function printPdf(html) {
   const frame = document.createElement('iframe');
   frame.style.cssText = 'position:fixed;left:-9999px;top:0;width:900px;height:1200px;border:0';
@@ -163,7 +202,7 @@ function syncAction() {
 }
 
 const obsidianOpts = () => ({ style: settings.obStyle, tags: [], extraTags: [] });
-const noteName = () => safeNoteName(makeFilename(settings.filename, conv, 'md').replace(/\.md$/, ''));
+const noteName = () => safeNoteName(makeFilename(settings.filename, conv, 'md', settings.fileFormat).replace(/\.md$/, ''));
 async function openInObsidian() {
   const { msgs } = currentView();
   if (!msgs.some((m) => m.role !== 'section')) return toast('Nothing selected');
@@ -179,10 +218,10 @@ async function doDownload() {
   if (!msgs.some((m) => m.role !== 'section')) return toast('Nothing selected');
   if (settings.format === 'notion') return doNotion(msgs);
   const style = settings;
-  const name = (ext) => makeFilename(settings.filename, conv, ext);
+  const name = (ext) => makeFilename(settings.filename, conv, ext, settings.fileFormat);
   const f = settings.format;
   try {
-    if (f === 'md') download(new Blob([toMarkdownDoc(conv, msgs, style)], { type: 'text/markdown' }), name('md'));
+    if (f === 'md') await downloadMarkdown(toMarkdownDoc(conv, msgs, style), name('md'));
     else if (f === 'txt') download(new Blob([toTextDoc(conv, msgs, style)], { type: 'text/plain' }), name('txt'));
     else if (f === 'json') download(new Blob([toJsonDoc(conv, msgs)], { type: 'application/json' }), name('json'));
     else if (f === 'html') download(new Blob([toHtmlDoc(conv, msgs, style)], { type: 'text/html' }), name('html'));
@@ -199,7 +238,8 @@ async function doDownload() {
       }
     } else if (f === 'pdf') {
       toast('Choose "Save as PDF" in the print dialog');
-      printPdf(toHtmlDoc(conv, msgs, { ...style, brand: settings.brandPdf !== false }));
+      const avatars = settings.roleDisplay === 'name' ? null : { ai: await iconDataUri(conv.site).catch(() => null) };
+      printPdf(toHtmlDoc(conv, msgs, { ...style, pdf: true, avatars }));
     }
   } catch (e) { toast('Export failed: ' + e.message); }
 }
@@ -294,7 +334,7 @@ function bind() {
   $('page').value = settings.page;
   $('page').onchange = () => { settings.page = $('page').value; persist(); };
   $('filename').value = settings.filename;
-  $('filename').onchange = () => { settings.filename = $('filename').value || DEFAULTS.filename; persist(); };
+  $('filename').onchange = () => { settings.filename = $('filename').value.trim(); persist(); };
 
   const selectable = () => conv.messages.filter((m) => m.role !== 'section').map((m) => m.i);
   $('selAll').onclick = () => { selected = new Set(conv.messages.map((m) => m.i)); renderPreview(); };
@@ -363,4 +403,16 @@ function bind() {
   bind();
   renderFmt();
   renderPreview();
+  initI18n();
+  runContextAction(params.get('do'));
 })();
+
+/** Jobs started from the right-click menu: ?do=preview|md|json|docx|pdf|notion */
+function runContextAction(act) {
+  if (!act || act === 'preview') return;
+  if (!['md', 'json', 'docx', 'pdf', 'notion'].includes(act)) return;
+  settings.format = act;   // one-off: not saved as your default format
+  document.querySelectorAll('input[name=format]').forEach((r) => { r.checked = r.value === act; });
+  syncAction(); renderFmt();
+  setTimeout(() => doDownload(), 400);
+}

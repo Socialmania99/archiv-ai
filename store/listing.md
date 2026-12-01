@@ -7,7 +7,7 @@
 |---|---|
 | Category | Productivity |
 | Language | English |
-| Version | 1.1.0 |
+| Version | 1.1.5 |
 | Price | Free |
 
 ## Short description (max 132 characters)
@@ -39,7 +39,7 @@ Archiv AI saves your AI conversations as clean documents you can keep, share and
 - Works on self-hosted chat interfaces too
 
 **How to use it**
-Open a chat, click the Archiv AI icon (or press Alt+Shift+E, or right-click the page and choose "Export this chat"), pick a format, done.
+Open a chat, click the Archiv AI icon (or press Alt+Shift+E, or right-click the page and pick Open Preview, Export as MD / JSON / Word / PDF, Sync to Notion, or Copy as MD / JSON), pick a format, done.
 
 **Notes**
 - Chat sites change their pages often. If a site stops exporting, use Teach Archiv AI or the selector fix box.
@@ -56,7 +56,9 @@ Archiv AI lets a user export the AI chat conversation shown in a browser tab to 
 | `unlimitedStorage` | The local library of saved chats can exceed the default browser quota. |
 | `activeTab` | Reads the chat on the tab where the user clicks Archiv AI, a shortcut, or the context menu, on any site, without broad host access. |
 | `scripting` | Injects Archiv AI's chat reader into that tab when the user asks to export a page that is not on the built-in list. |
-| `contextMenus` | Adds the "Export this chat with Archiv AI" menu item. |
+| `contextMenus` | Adds the Archiv AI right-click menu: Open Preview, Export as MD / JSON / Word / PDF, Sync to Notion, Copy as MD / JSON, Go to Settings. |
+| `offscreen` | Lets the right-click "Copy as MD / JSON" items write the chat to the clipboard without opening a page. The offscreen page only copies text and loads nothing remote. |
+| `clipboardWrite` | Used only by those two Copy items, at the moment the user picks them. |
 | Host access (content script on listed AI chat sites) | Lets the shortcut work immediately and shows a small Export button only on AI chat pages. Message text is read locally to build the export. Nothing is sent anywhere. |
 | Optional host `https://api.notion.com/*` | Requested only when the user connects Notion, so the extension can create a page in the user's own workspace. |
 | Remote code | None. All code ships in the package. |

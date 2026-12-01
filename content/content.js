@@ -100,9 +100,14 @@
     };
   }
 
-  async function doExport(autoload) {
+  async function doExport(autoload, action) {
     const payload = await buildPayload(autoload);
     if (!payload.messages.length) return { ok: false, error: 'no-messages' };
+    if (action) {
+      // right-click menu: a one-off job, kept out of the Inbox
+      payload.ctx = true; payload.action = action;
+      if (/^copy-/.test(action)) payload.messages = payload.messages.map((m) => ({ ...m, markdown: CV.scrubUi(m.markdown) }));
+    }
     return chrome.runtime.sendMessage({ type: 'open-export', payload });
   }
 
@@ -289,8 +294,9 @@
   async function initMeter() {
     try {
       if (!CV.isKnownSite()) return;                       // other pages: on demand from the popup
-      const cfg = await chrome.storage.sync.get(['meter', 'meterOff']);
+      const cfg = await chrome.storage.sync.get(['meter', 'meterOff', 'hiddenSites']);
       const a = CV.currentAdapter();
+      if ((cfg.hiddenSites || []).includes(a.id)) return;
       if (cfg.meter === false || (cfg.meterOff || {})[a.id]) return;
       mountMeter(); watchMeter(); updateMeter();
       chrome.storage.onChanged.addListener((ch) => { if (ch.meter && ch.meter.newValue === false && meterUI) meterUI.host.style.display = 'none'; });
@@ -303,7 +309,7 @@
     if (msg.type === 'meter') { readMeter().then(sendResponse).catch(() => sendResponse(null)); return true; }
     if (msg.type === 'meter-show') { showMeter().then(sendResponse).catch(() => sendResponse({ ok: false })); return true; }
     if (msg.type === 'export') {
-      doExport(msg.autoload !== false).then(sendResponse).catch((e) => sendResponse({ ok: false, error: String(e) }));
+      doExport(msg.autoload !== false, msg.action).then(sendResponse).catch((e) => sendResponse({ ok: false, error: String(e) }));
       return true;
     }
     return false;
@@ -313,8 +319,10 @@
   async function initFloat() {
     try {
       if (!CV.isKnownSite()) return;
-      const { floatBtn } = await chrome.storage.sync.get('floatBtn');
+      const { floatBtn, hiddenSites } = await chrome.storage.sync.get(['floatBtn', 'hiddenSites']);
       if (floatBtn === false) return;
+      const ca = CV.currentAdapter();
+      if (ca && (hiddenSites || []).includes(ca.id)) return;
       const host = document.createElement('div');
       host.style.cssText = 'all:initial;position:fixed;right:18px;bottom:96px;z-index:2147483646;display:none';
       const root = host.attachShadow({ mode: 'closed' });

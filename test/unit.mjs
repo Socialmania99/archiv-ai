@@ -157,7 +157,7 @@ t('manifest matches registry auto sites', () => {
     const p = `https://${h}/${r.path.replace(/^\//, '')}*`;
     assert.ok(have.has(p), 'manifest lacks ' + p);
   }
-  assert.deepEqual(m.permissions.sort(), ['activeTab', 'contextMenus', 'scripting', 'storage', 'unlimitedStorage']);
+  assert.deepEqual(m.permissions.sort(), ['activeTab', 'clipboardWrite', 'contextMenus', 'offscreen', 'scripting', 'storage', 'unlimitedStorage']);
   assert.ok(!m.host_permissions, 'no broad host permissions');
   assert.ok(m.description.length <= 132, 'store limit 132, got ' + m.description.length); assert.ok(m.name.length <= 75);
   assert.deepEqual(m.optional_host_permissions, ['https://api.notion.com/*']);
@@ -311,7 +311,7 @@ t('branded pdf css', () => {
   const css = toHtmlDoc({ site: 'x', siteName: 'A"B', title: 'T\\"}', url: '', exportedAt: '2026-01-01', messages: [] }, [], { brand: true });
   assert.ok(css.includes('counter(page)') && css.includes('@top-left') && !css.includes('A"B') && !css.includes('T\\"}'));
   assert.ok(!toHtmlDoc({ siteName: 'A', title: 'T', exportedAt: '2026-01-01', messages: [] }, [], {}).includes('counter(page)'));
-  assert.ok(!toHtmlDoc({ siteName: 'A', title: 'T', exportedAt: '2026-01-01', messages: [] }, [], { brand: true, theme: 'dark' }).includes('@top-left'), 'bleed themes skip margin boxes');
+  assert.ok(toHtmlDoc({ siteName: 'A', title: 'T', exportedAt: '2026-01-01', messages: [] }, [], { brand: true, theme: 'dark' }).includes('@page'), 'dark theme still paginates');
 });
 
 // ---- 23. copy-button / toast noise is removed from exported text

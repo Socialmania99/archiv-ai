@@ -6,7 +6,7 @@ VER=$(node -p "require('./manifest.json').version")
 OUT="dist/archiv-ai-$VER.zip"
 node tools/sync-site.mjs
 rm -rf dist && mkdir -p dist
-zip -qr "$OUT" manifest.json background.js theme.js switch.css ui.css popup.html popup.css popup.js \
+zip -qr "$OUT" manifest.json background.js offscreen.html offscreen.js theme.js switch.css ui.css popup.html popup.css popup.js \
   dashboard.html dashboard.css dashboard.js export.html export.css export.js sidebar.js sidebar.css \
   content lib icons \
   -x "*.DS_Store"

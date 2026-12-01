@@ -23,7 +23,8 @@
     ['assets/shot-dashboard-dark.webp', 'The same dashboard in dark mode: navy track, blue moon knob.'],
     ['assets/shot-languages.webp', 'Settings › Language: 12 languages. Here the dashboard is in Spanish.'],
     ['assets/shot-export-settings.webp', 'Settings › Export: eight PDF themes, page size, orientation, scale, margins, page numbers and more.'],
-    ['assets/shot-popup-search.webp', 'Search icon in the popup: type a name and open any AI site in a new tab.']
+    ['assets/shot-popup-search.webp', 'Search icon in the popup: type a name and open any AI site in a new tab.'],
+    ['assets/shot-context-menu.webp', 'The right-click menu: preview, export, copy, sync to Notion or open Settings. Names follow your language.']
   ];
   var tabs = document.querySelectorAll('.tab'), img = document.getElementById('shot'), cap = document.getElementById('cap');
   tabs.forEach(function (t) {

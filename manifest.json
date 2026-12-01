@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Archiv AI: Chat Exporter & Library",
-  "version": "1.1.0",
+  "version": "1.1.5",
   "homepage_url": "https://www.socialmania99.com",
   "description": "Save AI chats as PDF, Word, PNG, Markdown, Notion or Obsidian. Private and on-device. Works on any chat page.",
   "minimum_chrome_version": "110",
@@ -18,7 +18,9 @@
     "unlimitedStorage",
     "activeTab",
     "scripting",
-    "contextMenus"
+    "contextMenus",
+    "offscreen",
+    "clipboardWrite"
   ],
   "content_scripts": [
     {

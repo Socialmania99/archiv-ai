@@ -25,7 +25,7 @@ const ls = {
 let opts = { page: 'dashboard', title: 'Dashboard', current: null };
 
 async function inboxCount() {
-  try { return Object.entries(await chrome.storage.local.get(null)).filter(([k, v]) => k.startsWith('pending:') && !(v && v.merged)).length; } catch { return 0; }
+  try { return Object.entries(await chrome.storage.local.get(null)).filter(([k, v]) => k.startsWith('pending:') && !(v && (v.merged || v.ctx))).length; } catch { return 0; }
 }
 
 function groupHtml(id, label, icon, items, openByDefault) {
