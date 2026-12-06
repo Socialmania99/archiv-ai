@@ -111,9 +111,21 @@
 
 <section class="alt" id="whatsnew"><div class="wrap">
   <div class="kicker">What’s new</div>
-  <h2 class="sec-h">Version 1.1.5: a right-click menu for Archiv AI</h2>
-  <p class="sec-p">Export, copy or sync any chat without opening the popup. Free and live in the current build.</p>
+  <h2 class="sec-h">Version 1.2.0: whole chats, images, a reader preview and complete ChatGPT exports</h2>
+  <p class="sec-p">Every ChatGPT prompt and response, a pro reader with A− / A+, and a clean "Working on it, almost there..." card instead of chat scrolling. Free and live in the current build.</p>
   <div class="bento">
+    <div class="cell w3 rv"><span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16M13 9h5M13 13h5"/></svg></span><h3>Reader preview</h3><p>A message navigator with search, tick boxes, Range and jump, message cards with numbers and avatars, A− / A+ text size, a theme list and an options pop-up with page size, orientation, margins, page numbers and more.</p></div>
+    <div class="cell w3 rv"><span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg></span><h3>Meter on every AI tool</h3><p>The chip shows context used, tokens and characters, auto-detected for each AI tool and model. The floating button and meter now stay put after a refresh.</p></div>
+    <div class="cell w3 rv"><span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg></span><h3>Complete ChatGPT exports</h3><p>Archiv AI reads the conversation from ChatGPT itself, so every prompt, response, code block and image comes out in order. If that is not possible it reads the page. Nothing is shown on the AI site while it works.</p></div>
+  </div>
+  <p class="sec-p" style="margin-top:40px">More in version 1.2.0</p>
+  <div class="bento">
+    <div class="cell w3 rv"><span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 15l5-5 4 4 3-3 6 6"/></svg></span><h3>Images and visuals included</h3><p>Pictures in buttons and galleries, lazy images, canvas charts, SVG figures and video posters are captured. Private links are saved by the chat page itself, so they still open later. Word gets real pictures; PDF, HTML and PNG show them.</p></div>
+    <div class="cell w3 rv"><span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg></span><h3>The whole conversation</h3><p>Archiv AI scrolls to the top, then reads the chat screen by screen, so long and lazy-loaded histories come out complete and in order. Replies are found even when a site changes its markup.</p></div>
+    <div class="cell w3 rv"><span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3l6 16 2.5-6.5L20 10z"/><path d="M14 14l5 5"/></svg></span><h3>Smarter right-click exports</h3><p>Markdown asks how to keep images (ZIP, original URLs or Base64). JSON, Word and Markdown end with an Export Success dialog. PDF opens a full options dialog: cover, contents, page numbers, themes and more.</p></div>
+  </div>
+  <p class="sec-p" style="margin-top:40px">Also from version 1.1.5</p>
+<div class="bento">
     <div class="cell w3 rv"><span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3l6 16 2.5-6.5L20 10z"/><path d="M14 14l5 5"/></svg></span><h3>Right-click menu</h3><p>Right-click a chat page or the toolbar icon: Open Preview, Export as MD, JSON, Word or PDF, Sync to Notion, Copy as MD or JSON, and Go to Settings. Menu names follow your language.</p></div>
     <div class="cell w3 rv"><span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M4 16V6a2 2 0 0 1 2-2h10"/></svg></span><h3>Copy in one click</h3><p>Copy as MD or Copy as JSON puts the whole chat on your clipboard and flashes a green tick on the icon. Export items download straight away. These one-off jobs stay out of your Inbox.</p></div>
   </div>
@@ -129,7 +141,7 @@
 <section id="gallery"><div class="wrap">
   <div class="kicker">Inside Archiv AI</div>
   <h2 class="sec-h">A calm dashboard for your chat archive</h2>
-  <p class="sec-p">Screenshots are from the real v1.1.5 extension using sample chats. Hover a bar to see the count-up tooltip.</p>
+  <p class="sec-p">Screenshots are from the real v1.2.0 extension using sample chats. Hover a bar to see the count-up tooltip.</p>
   <div class="tabs" role="tablist" aria-label="Screenshots">
     <button class="tab" role="tab" aria-selected="true" data-i="0">Dashboard</button>
     <button class="tab" role="tab" aria-selected="false" data-i="1">Inbox</button>
@@ -141,6 +153,11 @@
     <button class="tab" role="tab" aria-selected="false" data-i="7">Export settings</button>
     <button class="tab" role="tab" aria-selected="false" data-i="8">Popup search</button>
     <button class="tab" role="tab" aria-selected="false" data-i="9">Right-click menu</button>
+    <button class="tab" role="tab" aria-selected="false" data-i="10">Export with images</button>
+    <button class="tab" role="tab" aria-selected="false" data-i="11">Markdown images</button>
+    <button class="tab" role="tab" aria-selected="false" data-i="12">Export success</button>
+    <button class="tab" role="tab" aria-selected="false" data-i="13">PDF options</button>
+    <button class="tab" role="tab" aria-selected="false" data-i="14">Reader preview</button>
   </div>
   <div class="shot"><img id="shot" src="assets/shot-dashboard-light.webp" alt="Archiv AI dashboard with activity chart and recent chats" width="1360" height="860"></div>
   <p class="shotcap" id="cap">Totals, a monthly activity chart, recently saved chats, quick find and your folders.</p>
@@ -248,6 +265,7 @@ bash tools/build-store.sh
     <details><summary>Which languages does Archiv AI support?</summary><p>English, Chinese (Simplified and Traditional), Japanese, Korean, Spanish, French, German, Portuguese (Brazil), Russian, Arabic and Hindi. Change it in Settings › Language or from the popup. The in-page button and meter, and a few long help paragraphs, stay in English.</p></details>
     <details><summary>Can I hide AI tools I never use?</summary><p>Yes. Open Supported sites and click the eye on any card. Hidden tools lose the in-page button and meter and disappear from the quick menu and popup search. Use the Visible or Hidden filter to review them.</p></details>
     <details><summary>Where are the export options?</summary><p>Settings › Export in the dashboard: filename format, thinking content, font size, Markdown image saving, PDF cover, contents, themes, page size, margins, page numbers and a custom footer, plus a live preview.</p></details>
+    <details><summary>Are images and the whole chat included in exports?</summary><p>Yes. Archiv AI loads the full history, then captures pictures (including ones inside buttons, lazy images, canvas charts and SVG figures). Images are downloaded by the chat page while you export, so private links still work. Word embeds them, PDF, HTML and PNG show them, and Markdown can package them in a ZIP, embed them as Base64 or keep the links. An image a site blocks from scripts stays as its original link.</p></details>
     <details><summary>What is in the right-click menu?</summary><p>Right-click a chat page or the Archiv AI toolbar icon: Open Preview, Export as MD, JSON, Word or PDF, Sync to Notion, Copy as MD or JSON, and Go to Settings. Export items open the export page and start the download; Copy items put the chat on your clipboard. Sync to Notion needs Notion connected in Settings first.</p></details>
     <details><summary>Does it work in Firefox or Safari?</summary><p>Not at the moment. Archiv AI is built for Chromium browsers (Chrome, Edge, Brave and similar).</p></details>
     <details><summary>Is Archiv AI affiliated with OpenAI, Anthropic, Google or the others?</summary><p>No. Archiv AI is an independent project. Product names and logos belong to their owners and are used only to identify each service.</p></details>

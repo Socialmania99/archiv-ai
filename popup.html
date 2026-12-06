@@ -13,9 +13,18 @@
 <body>
   <header class="head">
     <div class="brand"><img src="icons/128.png" alt="">Archiv AI</div>
-    <span class="pill"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>On-device</span>
+    <span class="pill" title="Everything stays on this device"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></span>
     <span data-theme-toggle></span>
   </header>
+
+  <nav class="sbar" id="sbar" aria-label="AI sites">
+    <div class="sicons" id="sicons"></div>
+    <button class="sbtn" id="sSearch" type="button" aria-expanded="false" aria-controls="sPanel" title="Search sites" aria-label="Search sites"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></button>
+  </nav>
+  <div class="spanel" id="sPanel" hidden>
+    <label class="sfield"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input type="search" id="sQ" placeholder="Search sites" autocomplete="off" aria-label="Search sites"></label>
+    <div class="slist" id="sList" role="listbox"></div>
+  </div>
 
   <section class="hero" id="hero">
     <div class="site">
@@ -42,6 +51,7 @@
   <button id="export" class="primary big" disabled>Export this chat</button>
   <label class="inline"><input type="checkbox" id="autoload" checked> Load full history first (scrolls up)</label>
 
+
   <div class="two">
     <button id="teach" disabled title="Click one of your messages and one AI reply so Archiv AI learns this site">Teach Archiv AI</button>
     <button id="library">Dashboard</button>
@@ -58,8 +68,12 @@
       <button id="resetSel">Reset</button>
     </div>
   </details>
-  <div class="foot"><a class="bmc sm" href="https://www.buymeacoffee.com/Socialmania99" target="_blank" rel="noopener"><span class="cup" aria-hidden="true">☕</span>Buy me a coffee</a><a href="https://github.com/socialmania99/archiv-ai" target="_blank" rel="noopener">GitHub</a></div>
+  <div class="foot"><a class="bmc sm" href="https://www.buymeacoffee.com/Socialmania99" target="_blank" rel="noopener"><span class="cup" aria-hidden="true">☕</span>Buy me a coffee</a><span class="fl"><a href="https://www.socialmania99.com" target="_blank" rel="noopener">socialmania99.com</a><a href="https://github.com/socialmania99/archiv-ai" target="_blank" rel="noopener">GitHub</a></span></div>
+  <div class="langrow"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg><select id="uiLang" class="noi18n" aria-label="Language" title="Language"></select></div>
   <div class="kbd">Alt+Shift+E · or right-click the page › Export this chat</div>
+  <script src="content/md.js"></script>
+  <script src="content/registry.js"></script>
+  <script src="content/adapters.js"></script>
   <script src="content/icon-map.js"></script>
   <script src="content/tokens.js"></script>
   <script type="module" src="popup.js"></script>

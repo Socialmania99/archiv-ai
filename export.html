@@ -78,13 +78,13 @@
         <div class="grow"><label>Text colour <span class="muted">(Light)</span></label><input type="color" id="color" style="width:100%;height:36px;padding:2px"></div>
       </div>
       <div class="row">
-        <div class="grow"><label>Page</label><select id="page"><option>A4</option><option>Letter</option></select></div>
+        <div class="grow"><label>Page</label><select id="page"><option>A2</option><option>A3</option><option>A4</option><option>A5</option><option>A6</option><option>Letter</option><option>Legal</option></select></div>
       </div>
       <label class="inline"><input type="checkbox" id="brandPdf"> PDF: Archiv AI header and page numbers</label>
       <label class="inline"><input type="checkbox" id="header"> Show source, date and link</label>
       <label>File name</label>
-      <input type="text" id="filename">
-      <div class="muted small">Tokens: {site} {title} {date}</div>
+      <input type="text" id="filename" placeholder="Auto (set in Settings › Export)">
+      <div class="muted small">Blank uses the filename format from Settings. Tokens: {site} {title} {date} {time}</div>
     </aside>
 
     <section class="main">
@@ -94,22 +94,41 @@
           <button class="primary" id="download">Download</button>
           <div class="fmtmenu" id="fmtMenu" role="listbox" hidden></div>
         </div>
-        <button id="copy">Copy Markdown</button>
+        <button id="openTab" title="Open a full-size preview">Preview</button>
+        <div class="cpwrap"><button id="copy" aria-haspopup="menu" aria-expanded="false">Copy <svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></button>
+          <div class="cpmenu" id="cpMenu" role="menu" hidden><button role="menuitem" data-c="md">Copy as MD</button><button role="menuitem" data-c="json">Copy as JSON</button></div></div>
         <button id="obOpen" hidden title="Copies the note, then opens Obsidian to create it">Open in Obsidian</button>
         <a id="notionLink" class="notionlink" href="#" target="_blank" rel="noopener" hidden>Open in Notion ↗</a>
         <span class="grow"></span>
         <button id="save">Save to vault</button>
         <button id="discard" class="danger" hidden>Discard</button>
-        <button id="openLib" title="Back to dashboard">Dashboard</button>
       </div>
-      <div class="tagrow glass-in"><span class="muted small">Tags</span><div class="tagbox" id="tagbox"></div><input type="text" id="tagIn" placeholder="Add tag" aria-label="Add tag"><input type="text" id="folder" placeholder="folder" style="max-width:130px" aria-label="Folder"></div>
-      <div class="hint muted small">Click a message header to include or exclude it. Shift-click selects a range.</div>
-      <div id="preview" class="preview"></div>
+      <div class="tagrow glass-in"><span class="muted small">Tags</span><div class="tagbox" id="tagbox"></div><input type="text" id="tagIn" placeholder="Add tag" aria-label="Add tag"><span class="fpick"><input type="text" id="folder" placeholder="Folder (type to create)" aria-label="Folder" autocomplete="off"><button type="button" id="folderBtn" class="iconb" title="Choose an existing folder" aria-label="Choose folder" aria-haspopup="menu"><svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></button><div class="fmenu" id="folderMenu" role="menu" hidden></div></span></div>
+      <div class="pvback" id="pvBack" hidden></div>
+      <div class="reader glass-in" id="reader">
+        <aside class="rnav" aria-label="Messages">
+          <div class="rsearch"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="navSearch" type="search" placeholder="Search conversation content…" aria-label="Search conversation content" autocomplete="off"></div>
+          <div class="rlist" id="navList" role="list"></div>
+          <div class="rfoot"><span class="pill" id="navCount">0/0</span><button class="sm" id="navAll">All</button><button class="sm" id="navNone">None</button><button class="sm" id="navRange" aria-haspopup="true">Range</button>
+            <div class="pop rangepop" id="rangePop" hidden><label>From <input type="number" id="rgFrom" min="1" value="1"></label><label>To <input type="number" id="rgTo" min="1" value="1"></label><button class="primary sm" id="rgGo">Select range</button></div></div>
+        </aside>
+        <div class="rstage">
+          <div class="rtool" id="rtool">
+            <button id="pvClose" class="iconb pvclose" title="Close preview (Esc)" aria-label="Close preview" hidden><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+            <div class="fsz" role="group" aria-label="Text size"><button id="fsMinus" title="Smaller text (A−)" aria-label="Decrease text size">A<sup>−</sup></button><span id="fsLabel" aria-live="polite">Medium</span><button id="fsPlus" title="Larger text (A+)" aria-label="Increase text size">A<sup>+</sup></button></div>
+            <div class="tdrop"><button id="thBtn" aria-haspopup="listbox" aria-expanded="false"><span class="muted">Theme</span> <b id="thName">Light</b><svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></button><div class="pop" id="thPop" role="listbox" hidden></div></div>
+            <div class="tdrop"><button id="optBtn" class="iconb" title="Export options" aria-label="Export options" aria-haspopup="true" aria-expanded="false"><svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg></button><div class="pop optpop" id="optPop" hidden></div></div>
+          </div>
+          <div id="preview" class="preview"></div>
+          <div class="jump"><button id="goTop" title="Go to top" aria-label="Go to top"><svg viewBox="0 0 24 24"><path d="M6 15l6-6 6 6M6 6h12"/></svg></button><button id="goEnd" title="Go to bottom" aria-label="Go to bottom"><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6M6 18h12"/></svg></button></div>
+        </div>
+      </div>
     </section>
   </main>
 
   </div></div>
   <div class="toast" id="toast"></div>
+  <script src="content/tokens.js"></script>
   <script src="content/md.js"></script>
   <script src="content/registry.js"></script>
   <script src="content/adapters.js"></script>

@@ -1,3 +1,5 @@
+import { initI18n, LANGS, getLangPref, setLangPref } from './lib/i18n.js';
+import { avatarHtml } from './lib/avatar.js';
 import { sendToTab, isInjectable } from './lib/inject.js';
 
 const $ = (id) => document.getElementById(id);
@@ -62,6 +64,14 @@ $('export').onclick = async () => {
   $('export').disabled = true;
   $('export').textContent = 'Reading chat…';
   let res = null;
+  // one-time, optional: lets Archiv AI save pictures that sites hide from the page (any site's CDN)
+  try {
+    const { askedAllSites } = await chrome.storage.local.get('askedAllSites');
+    if (!askedAllSites && !(await chrome.permissions.contains({ origins: ['https://*/*'] }))) {
+      await chrome.storage.local.set({ askedAllSites: true });
+      await chrome.permissions.request({ origins: ['https://*/*'] });
+    }
+  } catch { /* declined or unavailable: export still works */ }
   try { res = await sendToTab(tab.id, tab.url, { type: 'export', autoload: $('autoload').checked }); } catch { /* shown below */ }
   if (res && res.ok) { window.close(); return; }
   $('export').disabled = false;
@@ -129,3 +139,49 @@ async function loadMeter() {
     catch { $('status').textContent = 'Could not add the live meter to this tab. Reload it and try again.'; }
   };
 }
+
+(async () => {
+  const sel = $('uiLang');
+  sel.innerHTML = LANGS.map(([c, n]) => `<option value="${c}">${n}</option>`).join('');
+  sel.value = await getLangPref();
+  sel.onchange = () => setLangPref(sel.value);
+  initI18n();
+})();
+
+// ---- AI sites bar + search (all registry sites that have a page to open)
+(async () => {
+  const esc = (x) => String(x).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  let hidden = [];
+  try { hidden = (await chrome.storage.sync.get('hiddenSites')).hiddenSites || []; } catch { /* none */ }
+  const all = (CV.SITES || []).filter((x) => x.url && !hidden.includes(x.id));
+  const open = (url) => chrome.tabs.create({ url });
+  $('sicons').innerHTML = all.filter((x) => x.auto !== false).slice(0, 5).map((x) =>
+    `<a href="${esc(x.url)}" data-url="${esc(x.url)}" title="${esc(x.name)}" aria-label="${esc(x.name)}">${avatarHtml(x.id, x.name, 24)}</a>`).join('');
+  const panel = $('sPanel'), q = $('sQ'), list = $('sList');
+  const draw = () => {
+    const t = q.value.trim().toLowerCase();
+    const rows = all.filter((x) => !t || (x.name + ' ' + x.hosts.join(' ') + ' ' + (CV.CATEGORIES?.[x.cat] || '')).toLowerCase().includes(t)).slice(0, 80);
+    list.innerHTML = rows.length ? rows.map((x, i) =>
+      `<a href="${esc(x.url)}" data-url="${esc(x.url)}" role="option" class="${i ? '' : 'cur'}">${avatarHtml(x.id, x.name, 22)}<span class="n">${esc(x.name)}</span><small>${esc(CV.CATEGORIES?.[x.cat] || '')}</small></a>`).join('')
+      : '<div class="none">No tools match</div>';
+  };
+  const toggle = (on) => {
+    panel.hidden = !on; $('sSearch').setAttribute('aria-expanded', String(on));
+    if (on) { q.value = ''; draw(); q.focus(); }
+  };
+  $('sSearch').onclick = () => toggle(panel.hidden);
+  q.addEventListener('input', draw);
+  q.addEventListener('keydown', (e) => {
+    const cur = list.querySelector('a.cur'), items = [...list.querySelectorAll('a')];
+    if (e.key === 'Escape') { toggle(false); $('sSearch').focus(); }
+    else if (e.key === 'Enter' && cur) { open(cur.dataset.url); window.close(); }
+    else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      e.preventDefault(); const i = Math.max(0, Math.min(items.length - 1, items.indexOf(cur) + (e.key === 'ArrowDown' ? 1 : -1)));
+      items.forEach((a, k) => a.classList.toggle('cur', k === i)); items[i]?.scrollIntoView({ block: 'nearest' });
+    }
+  });
+  document.addEventListener('click', (e) => {
+    const a = e.target.closest('a[data-url]'); if (!a) return;
+    e.preventDefault(); open(a.dataset.url); window.close();
+  });
+})();

@@ -24,7 +24,12 @@
     ['assets/shot-languages.webp', 'Settings › Language: 12 languages. Here the dashboard is in Spanish.'],
     ['assets/shot-export-settings.webp', 'Settings › Export: eight PDF themes, page size, orientation, scale, margins, page numbers and more.'],
     ['assets/shot-popup-search.webp', 'Search icon in the popup: type a name and open any AI site in a new tab.'],
-    ['assets/shot-context-menu.webp', 'The right-click menu: preview, export, copy, sync to Notion or open Settings. Names follow your language.']
+    ['assets/shot-context-menu.webp', 'The right-click menu: preview, export, copy, sync to Notion or open Settings. Names follow your language.'],
+    ['assets/shot-export-images.webp', 'Export preview of a chat with its image included: whole conversation, pictures and all.'],
+    ['assets/shot-md-images.webp', 'Right-click > Export as MD: package images in a ZIP, keep the original URLs or embed them as Base64.'],
+    ['assets/shot-export-success.webp', 'After a JSON, Word or Markdown export: the Export Success dialog.'],
+    ['assets/shot-pdf-options.webp', 'Right-click > Export as PDF: cover, contents, content options, page settings and themes.'],
+    ['assets/shot-reader-preview.webp', 'The reader preview: message navigator with search, A- / A+ text size, theme list and the options pop-up.']
   ];
   var tabs = document.querySelectorAll('.tab'), img = document.getElementById('shot'), cap = document.getElementById('cap');
   tabs.forEach(function (t) {

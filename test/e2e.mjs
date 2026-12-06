@@ -101,7 +101,7 @@ async function exportFrom(url, autoload = true) {
   assert.ok(mdText.startsWith('# Plan a trip') && mdText.includes('```python') && mdText.includes('| Day | Place |') && mdText.includes('$E=mc^2$'), mdText);
   assert.ok(mdText.includes('[REDACTED:openai-key]') && !mdText.includes('sk-proj'), 'redacted in file');
   assert.ok(mdText.includes('1. Colosseum\n   - book ahead'), mdText);
-  assert.equal(path.basename(files.md), 'ChatGPT - Plan a trip - ' + new Date().toISOString().slice(0, 10) + '.md');
+  assert.match(path.basename(files.md), /^ChatGPT_Plan a trip_\d{8}-\d{4}\.md$/);
   assert.ok(fs.statSync(files.docx).size > 1500);
   // dark theme -> html carries dark palette
   await ep.click('.theme[data-theme=dark]');

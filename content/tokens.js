@@ -57,6 +57,9 @@
   ];
   // Site fallbacks used only when no model name is found on the page.
   CV.SITE_WINDOWS = { chatgpt: 128000, claude: 200000, gemini: 1048576, deepseek: 128000, grok: 256000, kimi: 262144, qwen: 128000, mistral: 128000, perplexity: 128000, copilot: 128000, metaai: 128000, poe: 128000 };
+  // Typical window by kind of tool, used when neither the model nor the site is known.
+  CV.CAT_WINDOWS = { chat: 128000, code: 128000, research: 128000, local: 32000, writing: 32000, productivity: 32000, image: 8000, video: 8000, audio: 8000, support: 16000, companion: 32000 };
+  Object.assign(CV.SITE_WINDOWS, { aistudio: 1048576, googleai: 1048576, notebooklm: 1048576, githubcopilot: 128000, hkchat: 128000, doubao: 128000, ernie: 128000, hunyuan: 128000, yuanbao: 128000, chatglm: 128000, yi: 128000, stepchat: 128000, spark: 128000, gigachat: 32000, huggingchat: 128000, duckai: 128000, lmarena: 128000, genspark: 128000, you: 128000, youchat: 128000, pi: 32000, poe: 128000, devin: 200000, v0: 200000, bolt: 200000, lovable: 200000, replit: 200000, cody: 200000, phind: 128000, blackbox: 128000, characterai: 32000, replika: 8000, kindroid: 32000, nomi: 32000, novelai: 32000, aidungeon: 32000, khanmigo: 128000, notionai: 128000, monica: 128000 });
   CV.DEFAULT_WINDOW = 128000;
   CV.WINDOW_CHOICES = [[0, 'Auto'], [8000, '8K'], [16000, '16K'], [32000, '32K'], [64000, '64K'], [128000, '128K'], [200000, '200K'], [262144, '256K'], [400000, '400K'], [1000000, '1M'], [2000000, '2M']];
 
@@ -67,13 +70,15 @@
   };
 
   /** Resolve the window: user choice > model named on the page > site default > 128K. */
-  CV.resolveWindow = function ({ siteId, modelText, userSite, userDefault }) {
+  CV.resolveWindow = function ({ siteId, modelText, userSite, userDefault, cat }) {
     if (userSite) return { window: userSite, source: 'You set this', label: '' };
     if (userDefault) return { window: userDefault, source: 'Your default', label: '' };
     const m = CV.matchModel(modelText);
     if (m) return { window: m.window, source: 'Detected from the page', label: m.label };
     const s = siteId && CV.SITE_WINDOWS[siteId];
     if (s) return { window: s, source: 'Typical for this site', label: '' };
+    const c = cat && CV.CAT_WINDOWS[cat];
+    if (c) return { window: c, source: 'Typical for this kind of tool', label: '' };
     return { window: CV.DEFAULT_WINDOW, source: 'Default guess', label: '' };
   };
 

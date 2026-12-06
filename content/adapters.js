@@ -24,7 +24,7 @@ CV.ADAPTERS = [
   {
     id: 'claude', name: 'Claude', color: '#d97757', url: 'https://claude.ai/', hosts: ['claude.ai'],
     user: '[data-testid="user-message"]',
-    assistant: '.font-claude-response, .font-claude-message',
+    assistant: '.font-claude-response, .font-claude-message, [data-testid="assistant-message"], [class*="font-claude-response"]',
     // Artifact panel (the document/code shown beside the chat). Only the artifact currently open is in the page.
     artifacts: '[data-testid="artifact-content"], [class*="artifact-content"], [id*="artifact-panel"] pre, [class*="artifact"] pre',
     artifactTitle: '[data-testid="artifact-title"], [class*="artifact"] h1, [class*="artifact"] [class*="title"]',
@@ -180,13 +180,60 @@ CV.findMessages = function (adapter, overrides) {
   const add = (sel, role) => queryAll(sel).forEach((el) => { if (!seen.has(el)) { seen.add(el); all.push({ role, el }); } });
   add(userSel, 'user');
   add(asstSel, 'assistant');
-  return CV.tidy(all);
+  return CV.fillGaps(CV.tidy(all));
 };
 
 CV.tidy = function (all) {
   all.sort((a, b) => (a.el.compareDocumentPosition(b.el) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1));
-  const els = all.map((m) => m.el);
-  return all.filter((m) => !els.some((other) => other !== m.el && other.contains(m.el)));
+  // a container that holds both a user and an AI turn is a wrapper, not a message: drop it so neither role is lost
+  const mixed = (m) => all.some((o) => o.role !== m.role && m.el.contains(o.el));
+  const keep = all.filter((m) => !mixed(m));
+  const els = keep.map((m) => m.el);
+  return keep.filter((m) => !els.some((other) => other !== m.el && other.contains(m.el)));
+};
+
+// If a site renames the class of one side (or a turn uses a different layout, e.g. tool use / artifact / thinking),
+// the AI turns silently vanish. Infer them from the page structure: whatever sits between two user turns is a reply.
+const SKIP_IN = 'textarea, input, [contenteditable="true"], form, nav, header, footer, aside, button, [role="toolbar"]';
+const hasText = (el) => !el.matches(SKIP_IN) && !el.closest('form, nav, header, footer, aside') && ((el.innerText || el.textContent || '').trim().length >= 2 || !!el.querySelector('img, canvas, svg image, picture, video'));
+CV.fillGaps = function (res) {
+  if (!res.length) return res;
+  const users = res.filter((m) => m.role === 'user'), asst = res.filter((m) => m.role === 'assistant');
+  let known, miss;
+  if (users.length && asst.length < users.length) { known = 'user'; miss = 'assistant'; }
+  else if (asst.length && users.length < asst.length) { known = 'assistant'; miss = 'user'; }
+  else return res;
+  const kn = res.filter((m) => m.role === known), els = kn.map((m) => m.el), have = res.filter((m) => m.role === miss).map((m) => m.el);
+  // the list that holds the turns
+  let C = els[0].parentElement;
+  for (let g = 0; C && C.parentElement && C !== document.body && g < 20; g++) {
+    const n = els.filter((e) => C.contains(e)).length;
+    if (n >= 2 || (els.length === 1 && C.children.length >= 2)) break;
+    C = C.parentElement;
+  }
+  if (!C) return res;
+  const add = [];
+  const inRange = (x) => have.some((h) => x.contains(h) || h.contains(x));
+  for (const child of C.children) {
+    if (!hasText(child)) continue;
+    const mine = els.filter((e) => child.contains(e));
+    if (mine.length === 1 && child === mine[0]) continue;                       // the turn itself
+    if (!mine.length) { if (!inRange(child)) add.push({ role: miss, el: child }); continue; }
+    if (inRange(child)) continue;                                               // turn wrapper that already has the other side
+    // wrapper with the known turn but no other side: take what follows it inside the wrapper
+    let n = mine[mine.length - 1];
+    while (n && n !== child) {
+      for (let s = n.nextElementSibling; s; s = s.nextElementSibling) if (hasText(s) && !els.some((e) => s.contains(e))) add.push({ role: miss, el: s });
+      n = n.parentElement;
+    }
+  }
+  if (!add.length) return res;
+  return CV.tidyKeep([...res, ...add]);
+};
+// order + drop nested duplicates of the SAME role only
+CV.tidyKeep = function (all) {
+  all.sort((a, b) => (a.el.compareDocumentPosition(b.el) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1));
+  return all.filter((m) => !all.some((o) => o !== m && o.role === m.role && o.el.contains(m.el)));
 };
 
 // ---------- auto-detect (layer 3) ----------

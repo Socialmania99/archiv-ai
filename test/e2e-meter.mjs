@@ -40,7 +40,7 @@ console.log('limits ok');
 // 3. generic registry site: no selectors, no model name -> default guess, still counts
 const g = await ctx.newPage(); watch(g, 'genspark');
 await g.goto('https://www.genspark.ai/c/m'); await g.bringToFront(); await g.waitForTimeout(1500);
-m = await ask('meter'); assert.equal(m.siteName, 'Genspark AI Chat'); assert.equal(m.count, 2); assert.equal(m.window, 128000); assert.match(m.source, /guess/);
+m = await ask('meter'); assert.equal(m.siteName, 'Genspark AI Chat'); assert.equal(m.count, 2); assert.equal(m.window, 128000); assert.match(m.source, /guess|Typical/);
 assert.equal(await overlay(g), 'block');
 console.log('generic site ok');
 

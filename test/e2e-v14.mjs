@@ -1,0 +1,34 @@
+// Reader UI: A-/A+, theme list, option pop-up, navigator search/select/range/jump.
+import { createRequire } from 'node:module';
+import path from 'node:path';
+import assert from 'node:assert/strict';
+const { chromium } = createRequire(import.meta.url)('playwright');
+const EXT = path.resolve(new URL('..', import.meta.url).pathname);
+const ctx = await chromium.launchPersistentContext('/tmp/cv-profile-14-' + Date.now(), { channel: 'chromium', headless: true, viewport: { width: 1500, height: 900 }, args: [`--disable-extensions-except=${EXT}`, `--load-extension=${EXT}`] });
+let [sw] = ctx.serviceWorkers(); if (!sw) sw = await ctx.waitForEvent('serviceworker');
+const turns = Array.from({ length: 30 }, (_, i) => `<user-query><div class="query-text">Prompt number ${i}${i === 17 ? ' needle' : ''}</div></user-query><model-response><message-content><div class="markdown"><p>Reply ${i}</p></div></message-content></model-response>`).join('');
+await ctx.route('https://gemini.google.com/app/ui', (r) => r.fulfill({ contentType: 'text/html', body: `<!doctype html><title>UI - Gemini</title><body>${turns}` }));
+const p = await ctx.newPage(); await p.goto('https://gemini.google.com/app/ui'); await p.bringToFront(); await p.waitForTimeout(800);
+const [pv] = await Promise.all([ctx.waitForEvent('page'), sw.evaluate(async () => { const [t] = await chrome.tabs.query({ active: true, lastFocusedWindow: true }); return chrome.tabs.sendMessage(t.id, { type: 'export', action: 'preview', autoload: false }); })]);
+await pv.waitForSelector('#preview .msg');
+const fs = () => pv.evaluate(() => parseFloat(getComputedStyle(document.getElementById('preview')).fontSize));
+const f0 = await fs(); await pv.click('#fsPlus'); await pv.click('#fsPlus'); const f1 = await fs(); assert.ok(f1 > f0, 'A+ grows'); await pv.click('#fsMinus'); await pv.click('#fsMinus'); await pv.click('#fsMinus'); assert.ok((await fs()) < f0, 'A- shrinks');
+await pv.click('#fsLabel'); assert.match(await pv.textContent('#fsLabel'), /Small|Medium|Large/);
+await pv.click('#themes .theme[data-theme=dark]'); assert.equal((await pv.textContent('#thName')).trim(), 'Dark');
+assert.equal(await pv.locator('#preview .msg').count(), 60);
+await pv.click('#optBtn'); await pv.waitForSelector('#optPop:not([hidden])');
+await pv.locator('#o_pageNums').evaluate((e) => e.click()); await pv.locator('#optPop select[data-k=page]').selectOption('Letter');
+await pv.locator('#optPop .seg button[data-v=landscape]').click(); await pv.fill('#optPop input[data-k=mTop]', '7'); await pv.locator('#optPop input[data-k=mTop]').dispatchEvent('change');
+const st = await sw.evaluate(async () => (await chrome.storage.sync.get('settings')).settings);
+assert.equal(st.page, 'Letter'); assert.equal(st.orientation, 'landscape'); assert.equal(st.mTop, 7); assert.equal(st.theme, 'dark'); assert.equal(st.pageNums, false);
+await pv.keyboard.press('Escape'); assert.equal(await pv.locator('#optPop').isHidden(), true);
+// navigator
+assert.equal((await pv.textContent('#navCount')).trim(), '60/60');
+await pv.fill('#navSearch', 'needle'); assert.equal(await pv.locator('#navList .ritem').count(), 1);
+await pv.locator('#navList .ritem').click(); await pv.waitForTimeout(700);
+assert.ok(await pv.locator('#m34').isVisible(), 'jumped to prompt 18'); await pv.fill('#navSearch', '');
+await pv.click('#navNone'); assert.equal((await pv.textContent('#navCount')).trim(), '0/60');
+await pv.click('#navRange'); await pv.fill('#rgFrom', '3'); await pv.fill('#rgTo', '6'); await pv.click('#rgGo'); assert.equal((await pv.textContent('#navCount')).trim(), '4/60');
+await pv.click('#navAll'); await pv.click('#goEnd'); await pv.waitForTimeout(800);
+assert.ok(await pv.locator('#m59').isVisible());
+console.log('V14 E2E PASSED'); await ctx.close();

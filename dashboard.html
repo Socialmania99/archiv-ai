@@ -78,7 +78,7 @@
     <!-- ===== Inbox ===== -->
     <section id="view-inbox" class="view" hidden>
       <div class="sectionhead"><h2>Inbox</h2><span class="muted" id="inboxCount"></span></div>
-      <p class="muted small">Chats you sent from the extension land here as a recent copy. Save to the vault, export, or discard. Nothing is stored until you save.</p>
+      <p class="muted small">Chats you sent from the extension land here. Preview one to save or export it, or discard it.</p>
       <div id="inboxList" class="inbox"></div>
     </section>
 
@@ -113,7 +113,8 @@
 
     <!-- ===== Folders ===== -->
     <section id="view-folders" class="view" hidden>
-      <div class="sectionhead"><h2>Folders</h2></div>
+      <div class="sectionhead"><h2>Folders</h2><button id="newFolderBtn" class="primary sm" type="button">+ New folder</button></div>
+      <div id="newFolderRow" class="newfolder" hidden><input id="newFolderName" type="text" maxlength="60" placeholder="Folder name" aria-label="New folder name" autocomplete="off"><button id="newFolderMake" class="primary sm" type="button">Create</button><button id="newFolderCancel" class="sm" type="button">Cancel</button></div>
       <div id="foldersAll" class="foldersall"></div>
     </section>
 
@@ -127,6 +128,8 @@
         <select id="siteTier" aria-label="Status">
           <option value="">All statuses</option><option value="selectors">Built-in selectors</option><option value="web">Auto-detect / Teach</option><option value="local">Self-hosted</option><option value="via">Via another site</option><option value="app">Not a web page</option>
         </select>
+        <select id="siteVis" aria-label="Visibility"><option value="">All tools</option><option value="shown">Visible only</option><option value="hidden">Hidden only</option></select>
+        <button id="showAll" type="button">Show all shown</button><button id="hideAll" type="button">Hide all shown</button>
       </div>
       <p class="muted small legend"><b>Built-in selectors</b>: written for that site, not yet checked on a live account. <b>Auto-detect / Teach</b>: Archiv AI finds the turns itself; use Teach Archiv AI if it misses. <b>Not a web page</b>: IDE plugins, terminals, desktop and mobile apps have nothing in a browser tab to read.</p>
       <div id="sitesAll" class="sitesall"></div>
@@ -135,7 +138,9 @@
     <!-- ===== Settings ===== -->
     <section id="view-settings" class="view" hidden>
       <div class="sectionhead"><h2>Settings</h2></div>
-      <div class="settings">
+      <div class="xtabs" role="tablist"><button role="tab" class="on" data-tab="general">General</button><button role="tab" data-tab="export">Export</button></div>
+      <div class="settings" id="setGeneral">
+        <div class="card glass-in" id="langCard"><h3>Language</h3><p class="muted">Choose the language for the popup and the dashboard.</p><select id="uiLang" aria-label="Language" class="noi18n"></select></div>
         <div class="card glass-in"><h3>Storage</h3><p class="muted" id="storageInfo">Calculating…</p>
           <p class="muted small">Chats are kept unredacted in this browser's IndexedDB so you can re-export them with different privacy settings. Nothing is uploaded anywhere.</p></div>
         <div class="card glass-in"><h3>Sample chats</h3>
@@ -171,10 +176,11 @@
         <div class="card glass-in" id="aboutCard"><h3>About &amp; support</h3>
           <p class="muted">Archiv AI is free, open source and made by one person. If it saves you time, you can support it.</p>
           <p><a class="bmc" href="https://www.buymeacoffee.com/Socialmania99" target="_blank" rel="noopener"><span class="cup" aria-hidden="true">☕</span>Buy me a coffee</a></p>
-          <div class="linkrow"><a href="https://github.com/socialmania99/archiv-ai" target="_blank" rel="noopener">GitHub</a><a href="https://github.com/socialmania99/archiv-ai/issues" target="_blank" rel="noopener">Report an issue</a><a href="https://github.com/socialmania99/archiv-ai/releases" target="_blank" rel="noopener">Releases</a><a href="https://www.socialmania99.com/archiv-ai/" target="_blank" rel="noopener">Website</a><a href="https://www.socialmania99.com/archiv-ai/privacy.html" target="_blank" rel="noopener">Privacy policy</a></div>
+          <div class="linkrow"><a href="https://github.com/socialmania99/archiv-ai" target="_blank" rel="noopener">GitHub</a><a href="https://github.com/socialmania99/archiv-ai/issues" target="_blank" rel="noopener">Report an issue</a><a href="https://github.com/socialmania99/archiv-ai/releases" target="_blank" rel="noopener">Releases</a><a href="https://www.socialmania99.com" target="_blank" rel="noopener">socialmania99.com</a><a href="https://www.socialmania99.com/archiv-ai/" target="_blank" rel="noopener">Archiv AI site</a><a href="https://www.socialmania99.com/archiv-ai/privacy.html" target="_blank" rel="noopener">Privacy policy</a></div>
           <p class="muted small" id="ver"></p></div>
         <div class="card glass-in"><h3>Danger zone</h3><p class="muted">Delete every saved chat from this browser. This cannot be undone.</p><button id="wipe" class="danger">Delete all saved chats</button></div>
       </div>
+      <div class="settings xsettings" id="setExport" hidden></div>
     </section>
   </main>
 </div>

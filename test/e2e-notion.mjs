@@ -73,7 +73,7 @@ seen.length = 0;
   assert.equal(post.p, '/v1/pages'); assert.equal(post.b.parent.page_id, DASHED);
   assert.equal(post.b.properties.title.title[0].text.content, 'Trip');
   const types = post.b.children.map((c) => c.type);
-  assert.deepEqual(types.slice(0, 3), ['paragraph', 'heading_2', 'paragraph']);
+  assert.deepEqual(types.slice(0, 3), ['heading_2', 'paragraph', 'heading_2']);
   assert.ok(types.includes('code') && types.includes('bulleted_list_item'));
   assert.equal(post.b.children.find((c) => c.type === 'code').code.language, 'javascript');
   assert.equal(await ep.locator('#download').innerText(), 'Send to Notion');

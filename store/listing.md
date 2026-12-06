@@ -7,7 +7,7 @@
 |---|---|
 | Category | Productivity |
 | Language | English |
-| Version | 1.1.5 |
+| Version | 1.2.0 |
 | Price | Free |
 
 ## Short description (max 132 characters)

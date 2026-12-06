@@ -20,6 +20,11 @@ Export ChatGPT, Claude, Gemini and 230+ other AI chats to **PDF, Word, image, Ma
 - **Nine formats** from one menu, message selection, redaction of keys/tokens/emails/phones, themed and branded PDF.
 - **Notion** (pages or database rows) and **Obsidian** (notes with frontmatter, callouts, ZIP per folder).
 - **Token and context meter.** A small live gauge on chat pages (and in the popup) shows about how many tokens a chat uses and how much of the model's context window is left. It reads the page's model name where it can, works on every site Archiv AI can read, and the window size can be set per site. Counts are estimates (about ±15%).
+- **Reader preview + complete ChatGPT export (1.2.0).** Message navigator, A−/A+ text size, theme and options pop-ups, and ChatGPT read straight from its conversation data. While a chat is read, a "Working on it, almost there..." card covers the page instead of the scrolling.
+- **Whole Claude chats (1.2.0).** Read straight from claude.ai: first prompt to latest reply, in order.
+- **Right order, no repeats (1.2.0).** Long chats come out oldest first, newest last, with no duplicated prompts or replies, even on sites that unload off-screen turns.
+- **Every reply captured (1.2.0).** If a site changes its markup, Archiv AI infers the AI replies from the page structure, so no prompt loses its response.
+- **Full-conversation + image export (1.2.0).** Whole chat, in order, with images in MD (ZIP/Base64/URLs), Word, PDF, HTML, PNG. Right-click MD/JSON/Word/PDF now show an image-handling dialog, a success dialog and PDF options.
 - **Right-click menu.** Open Preview, Export as MD / JSON / Word / PDF, Sync to Notion, Copy as MD / JSON, Go to Settings, straight from the page or the toolbar icon.
 - **Library** with search, folders, tags, find-in-chat, backup/import, activity dashboard, light/dark, collapsible sidebar.
 - **Platforms:** 239-tool directory (225 with logos), 15 hand-written adapters, auto-detect for any chat page, and Teach Archiv AI. Claude artifacts are appended (beta).
@@ -43,7 +48,7 @@ Layout: `manifest.json`, `background.js` (service worker), `content/` (adapters,
 Built-in site selectors were written without access to live accounts and are not verified; sites change often. Use auto-detect or **Teach Archiv AI** when a page is missed, and please open an issue. Notion integration is tested against a mock API only.
 
 ## Privacy
-Everything stays on your device. The only network call is *Send to Notion*, straight from your browser to `api.notion.com` with your own token. See the [privacy policy](docs/privacy.html).
+Everything stays on your device. Network calls: *Send to Notion* (your browser to `api.notion.com`, your token) and, only if you allow the optional "all sites" choice, picture downloads for your own export. See the [privacy policy](docs/privacy.html).
 
 ## Trademarks
 Archiv AI is independent and not affiliated with any AI company. Product names and logos belong to their owners and are used only to identify each service.

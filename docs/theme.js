@@ -48,5 +48,46 @@
     apply(pref);
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mount); else mount();
+
+  // ---- Text size for the whole page: A− / A+ beside the theme switch on every Archiv AI page (popup, dashboard, export).
+  const ZKEY = 'archivAiZoom', STEPS = [0.85, 0.92, 1, 1.1, 1.2, 1.32];
+  let zi = 2;
+  try { const v = parseInt(localStorage.getItem(ZKEY), 10); if (v >= 0 && v < STEPS.length) zi = v; } catch { /* storage blocked */ }
+  function zoomApply(i) {
+    zi = Math.max(0, Math.min(STEPS.length - 1, i));
+    root.style.zoom = STEPS[zi] === 1 ? '' : String(STEPS[zi]);
+    document.querySelectorAll('[data-zoom-ctl]').forEach((c) => {
+      c.querySelector('[data-z="-1"]').disabled = zi === 0; c.querySelector('[data-z="1"]').disabled = zi === STEPS.length - 1;
+      c.querySelector('.zv').textContent = Math.round(STEPS[zi] * 100) + '%';
+    });
+  }
+  function zoomSave(i) {
+    try { localStorage.setItem(ZKEY, String(i)); } catch { /* ignore */ }
+    try { chrome.storage.local.set({ [ZKEY]: i }); } catch { /* not an extension page */ }
+  }
+  zoomApply(zi);
+  try {
+    chrome.storage.local.get(ZKEY).then((r) => { if (Number.isInteger(r[ZKEY]) && r[ZKEY] !== zi) { zoomApply(r[ZKEY]); try { localStorage.setItem(ZKEY, String(r[ZKEY])); } catch { /* ignore */ } } }).catch(() => {});
+    chrome.storage.onChanged.addListener((c, area) => { if (area === 'local' && c[ZKEY] && c[ZKEY].newValue !== zi) zoomApply(c[ZKEY].newValue); });
+  } catch { /* ignore */ }
+  function mountZoom() {
+    if (!document.getElementById('zoom-ctl-css')) {
+      const st = document.createElement('style'); st.id = 'zoom-ctl-css';
+      st.textContent = '.zc{display:inline-flex;align-items:center;gap:2px;margin-right:8px;padding:2px;border-radius:10px;border:1px solid rgba(127,127,127,.35);background:rgba(127,127,127,.1)}'
+        + '.zc button{all:unset;cursor:pointer;min-width:26px;height:24px;display:grid;place-items:center;border-radius:8px;font:700 13px/1 system-ui,sans-serif;color:inherit}'
+        + '.zc button:hover:not(:disabled){background:rgba(127,127,127,.25)}.zc button:focus-visible{outline:2px solid #8b6cff}.zc button:disabled{opacity:.35;cursor:default}'
+        + '.zc .zv{font:600 11px/1 system-ui,sans-serif;min-width:34px;text-align:center;opacity:.75}@media (max-width:460px){.zc .zv{display:none}.zc{margin-right:4px}}';
+      document.head.appendChild(st);
+    }
+    document.querySelectorAll('[data-theme-toggle]').forEach((h) => {
+      if (h.previousElementSibling && h.previousElementSibling.hasAttribute('data-zoom-ctl')) return;
+      const c = document.createElement('span'); c.className = 'zc'; c.setAttribute('data-zoom-ctl', ''); c.setAttribute('role', 'group'); c.setAttribute('aria-label', 'Text size');
+      c.innerHTML = '<button type="button" data-z="-1" title="Smaller text (A−)" aria-label="Smaller text">A−</button><span class="zv" aria-live="polite"></span><button type="button" data-z="1" title="Larger text (A+)" aria-label="Larger text">A+</button>';
+      c.onclick = (e) => { const b = e.target.closest('button[data-z]'); if (!b || b.disabled) return; const n = zi + (+b.dataset.z); zoomApply(n); zoomSave(zi); };
+      h.parentNode.insertBefore(c, h);
+    });
+    zoomApply(zi);
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mountZoom); else mountZoom();
   window.ArchivAiTheme = { apply, mount };
 })();

@@ -160,7 +160,7 @@ t('manifest matches registry auto sites', () => {
   assert.deepEqual(m.permissions.sort(), ['activeTab', 'clipboardWrite', 'contextMenus', 'offscreen', 'scripting', 'storage', 'unlimitedStorage']);
   assert.ok(!m.host_permissions, 'no broad host permissions');
   assert.ok(m.description.length <= 132, 'store limit 132, got ' + m.description.length); assert.ok(m.name.length <= 75);
-  assert.deepEqual(m.optional_host_permissions, ['https://api.notion.com/*']);
+  assert.deepEqual(m.optional_host_permissions, ['https://api.notion.com/*', 'https://*/*']);
   for (const f of [...m.content_scripts[0].js, 'theme.js', 'popup.css', 'lib/inject.js']) assert.ok(fs.existsSync(new URL('../' + f, import.meta.url)), 'file ' + f);
 });
 t('sites list merges adapters', () => {
@@ -354,3 +354,8 @@ await import('../content/tokens.js');
   n++;
 }
 console.log(`\n${n} unit groups passed`);
+{ const { modelLabel, toMarkdownDoc } = await import('../lib/render.js');
+  assert.equal(modelLabel({ role: 'assistant', model: 'gpt-5', effort: 'Thinking' }), 'gpt-5 · Thinking');
+  assert.equal(modelLabel({ role: 'user', model: 'gpt-5' }), '');
+  assert.match(toMarkdownDoc({ title: 't', siteName: 'ChatGPT' }, [{ role: 'assistant', markdown: 'x', model: 'gpt-5', effort: 'Thinking' }]), /## ChatGPT \(gpt-5 · Thinking\)/);
+  console.log('model label ok'); }

@@ -21,22 +21,25 @@ assert.match(await d.locator('.ib-st').innerText(), /New chat/);
 const tags = await d.locator('.ib-tagsin').inputValue(); console.log('tags:', tags);
 assert.ok(tags.split(',').length >= 2, 'multiple topic tags');
 assert.match(await d.locator('#sb .bdg').first().innerText(), /1/);
-await d.click('[data-a=ipreview]'); assert.equal(await d.locator('.ib-pane').isVisible(), true); assert.equal(await d.locator('.ib-pane .m').count(), 2);
-assert.equal(await d.locator('[data-a=ipreview]').innerText(), 'Hide preview');
+assert.equal(await d.locator('[data-a=isave], [data-a=iexport]').count(), 0, 'Save to vault and Export… buttons removed from the inbox card');
+await d.click('[data-a=ipreview]'); await d.waitForSelector('.pvpop iframe.pvframe');
+const fr = d.frameLocator('iframe.pvframe');
+for (const sel of ['#fmtBtn', '#download', '#openTab', '#copy', '#save', '#navSearch', '#fsPlus', '#folder']) await fr.locator(sel).first().waitFor({ state: 'visible', timeout: 15000 });
 await d.screenshot({ path: '/tmp/cv-out/inbox.png' });
-await d.click('[data-a=ipreview]'); assert.equal(await d.locator('.ib-pane').isHidden(), true);
+await d.keyboard.press('Escape'); await d.waitForSelector('.pvpop', { state: 'detached' });
+const saveViaPopup = async () => { await d.click('[data-a=ipreview]'); await d.frameLocator('iframe.pvframe').locator('#save').click(); await d.waitForSelector('.ib', { state: 'detached' }); await d.keyboard.press('Escape'); await d.waitForTimeout(700); };
 
-await d.click('[data-a=isave]'); await d.waitForSelector('.ib', { state: 'detached' });
+await saveViaPopup();
 // same chat again -> replace
 await send(base); await d.waitForSelector('.ib');
 assert.equal(ctx.pages().length, basePages);
 assert.match(await d.locator('.ib-st').innerText(), /Already saved/);
-await d.click('[data-a=isave]'); await d.waitForSelector('.ib', { state: 'detached' });
+await saveViaPopup();
 // same chat with new messages -> Updated
 const more = { ...base, messages: [...base.messages, { i: 2, role: 'user', markdown: 'Thanks, one more question' }, { i: 3, role: 'assistant', markdown: 'Sure, ask away' }] };
 await send(more); await d.waitForSelector('.ib');
 assert.match(await d.locator('.ib-st').innerText(), /Updated: 2 new/);
-await d.click('[data-a=isave]'); await d.waitForSelector('.ib', { state: 'detached' });
+await saveViaPopup();
 await d.goto(`chrome-extension://${id}/dashboard.html#library`); await d.waitForSelector('#list .card');
 assert.equal(await d.locator('#list .card').count(), 1, 'one saved chat, not three');
 assert.match(await d.locator('#list .card .muted').first().innerText(), /4 messages/);
@@ -54,7 +57,7 @@ await d.click('#sb .sbtoggle'); await d.waitForTimeout(300); assert.ok((await d.
 // inbox export -> same tab, dock
 await d.evaluate(() => { location.hash = '#inbox'; });
 await send({ ...base, title: 'Other chat', url: 'https://chatgpt.com/c/zzz' }); await d.waitForSelector('.ib');
-await d.click('[data-a=iexport]'); await d.waitForSelector('#fmtBtn');
+await d.click('[data-a=ipreview]'); { const src = await d.locator('iframe.pvframe').getAttribute('src'); await d.keyboard.press('Escape'); await d.goto(new URL(src.replace('&popup=1', ''), d.url()).href); } await d.waitForSelector('#fmtBtn');
 assert.equal(ctx.pages().length, basePages, 'export stays in the same tab');
 assert.equal(await d.locator('#dock').count(), 0, 'dock removed');
 await d.waitForFunction(() => /2 messages/.test(document.getElementById('stats').textContent));

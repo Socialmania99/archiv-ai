@@ -103,6 +103,10 @@ chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
       .catch((e) => sendResponse({ ok: false, error: String(e) }));
     return true; // async response
   }
+  if (msg?.type === 'fetch-image' && /^https?:/.test(msg.url || '')) {
+    fetchImageData(msg.url).then(sendResponse, () => sendResponse(null));
+    return true;
+  }
   if (msg?.type === 'open-page' && /^[a-z]+\.html(\?[\w=%&.-]*)?(#[\w-]*)?$/.test(msg.path || '')) {
     focusArchivAi(msg.path).then(() => sendResponse({ ok: true }));
     return true;
@@ -119,3 +123,22 @@ chrome.commands.onCommand.addListener(async (cmd, tab) => {
   const t = tab || (await chrome.tabs.query({ active: true, currentWindow: true }))[0];
   exportTab(t);
 });
+
+/** Fetch a picture from the service worker (it is not bound by page CORS once the user allowed sites).
+ *  Returns { data: dataURI, size } or null. Only pictures, max 25 MB. */
+async function fetchImageData(url) {
+  try {
+    if (!(await chrome.permissions.contains({ origins: [new URL(url).origin + '/*'] }))) return null;
+    const ctl = new AbortController(); const to = setTimeout(() => ctl.abort(), 25000);
+    const r = await fetch(url, { credentials: 'include', signal: ctl.signal }); clearTimeout(to);
+    if (!r.ok) return null;
+    const buf = new Uint8Array(await r.arrayBuffer());
+    if (buf.length < 20 || buf.length > 25e6) return null;
+    const at = (s, o = 0) => [...s].every((c, i) => buf[o + i] === c.charCodeAt(0));
+    const type = buf[0] === 0x89 && at('PNG', 1) ? 'image/png' : buf[0] === 0xff && buf[1] === 0xd8 ? 'image/jpeg' : at('GIF8') ? 'image/gif'
+      : at('RIFF') && at('WEBP', 8) ? 'image/webp' : at('BM') ? 'image/bmp' : at('ftyp', 4) && /avi[fs]/.test(String.fromCharCode(...buf.slice(8, 12))) ? 'image/avif' : '';
+    if (!type) return null;
+    let bin = ''; for (let i = 0; i < buf.length; i += 0x8000) bin += String.fromCharCode(...buf.subarray(i, i + 0x8000));
+    return { data: 'data:' + type + ';base64,' + btoa(bin), size: buf.length };
+  } catch { return null; }
+}

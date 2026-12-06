@@ -13,5 +13,5 @@ const ep = await toExportPage(ctx);
 const txt = await ep.locator('#preview').innerText();
 assert.ok(txt.includes('Artifact: hello.py') && txt.includes('hi from the artifact'), txt);
 assert.equal(await ep.locator('.msg').count(), 3, 'user + reply + artifact');
-assert.equal(await ep.locator('#brandPdf').isChecked(), true);
+assert.equal(await ep.locator('#brandPdf').isChecked(), false);
 console.log('V06 E2E PASSED'); await ctx.close();

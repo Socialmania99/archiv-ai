@@ -30,6 +30,7 @@ for (const [act, ext] of [['md', /\.md$/], ['json', /\.json$/], ['docx', /\.docx
   const [np] = await Promise.all([down, send(act)]);
   const d = await np.waitForEvent('download', { timeout: 8000 });
   assert.match(d.suggestedFilename(), ext, act);
+  await np.waitForSelector('.amodal .ok .party, .amodal .abox.ok', { timeout: 5000 });   // Export Success dialog
   assert.match(np.url(), new RegExp('do=' + act));
   await np.close(); await p.bringToFront(); await p.waitForTimeout(300);
 }
@@ -46,6 +47,9 @@ assert.equal(await dash.locator('#inboxList .ib').count(), 0, 'menu jobs stay ou
 await dash.close(); await pv.close(); await p.bringToFront(); await p.waitForTimeout(300);
 // pdf: print dialog path runs (iframe created) without errors
 const [pd] = await Promise.all([ctx.waitForEvent('page'), send('pdf')]);
+await pd.waitForSelector('.abox.pdf', { timeout: 5000 });                 // PDF options dialog
+assert.equal(await pd.locator('#pTitle').inputValue(), 'Menu test');
+await pd.locator('.abox.pdf button.go').click();
 await pd.waitForTimeout(1500); assert.equal(await pd.locator('iframe').count(), 1);
 assert.deepEqual(errs, []);
 console.log('V11 E2E PASSED'); await ctx.close();

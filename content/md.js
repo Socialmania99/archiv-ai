@@ -16,7 +16,100 @@ function isUiChrome(n) {
   return !!cls && UI_CLASS.test(cls);
 }
 
+// A site's "Thinking / Reasoning / Thought for 12s" block (best effort: only where the page exposes it).
+const THINK_CLASS = /(^|[\s_-])(thinking|reasoning|thoughts?|chain-?of-?thought)([\s_-]|$)/i;
+const THINK_SUM = /^\s*(thought for|thinking|reasoning|thought process|show thinking|deep ?think)/i;
+function isThinking(n) {
+  const tid = (n.getAttribute && n.getAttribute('data-testid')) || '';
+  const cls = typeof n.className === 'string' ? n.className : '';
+  if ((tid && THINK_CLASS.test(tid)) || (cls && THINK_CLASS.test(cls))) return !/(dots|loader|spinner|indicator|toggle|button)/i.test(tid + ' ' + cls);
+  if (n.tagName === 'DETAILS') { const s = n.querySelector('summary'); return !!(s && THINK_SUM.test(s.textContent || '')); }
+  return false;
+}
+
+
+// ---- media helpers -------------------------------------------------------------------------
+// Pick the best URL of an <img>: live currentSrc, then src, lazy-load attributes, then the widest srcset entry.
+const LAZY_ATTRS = ['data-src', 'data-lazy-src', 'data-original', 'data-full-src', 'data-url', 'data-image-url'];
+function bestSrcset(v) {
+  let best = '', bw = -1;
+  String(v || '').split(',').forEach((part) => {
+    const [u, d] = part.trim().split(/\s+/);
+    if (!u) return;
+    const w = parseFloat(d) || 1;
+    if (w >= bw) { bw = w; best = u; }
+  });
+  return best;
+}
+function imgSrc(n) {
+  let src = n.currentSrc || n.getAttribute('src') || n.src || '';
+  if (!src || /^data:image\/(gif|svg\+xml);base64,R0lGOD/i.test(src) || /^data:image\/gif;base64,R0lGODlhAQABA/.test(src)) src = '';
+  if (!src) for (const a of LAZY_ATTRS) { const v = n.getAttribute(a); if (v) { src = v; break; } }
+  if (!src) src = bestSrcset(n.getAttribute('srcset') || n.getAttribute('data-srcset'));
+  if (!src) { const pic = n.closest && n.closest('picture'); const so = pic && pic.querySelector('source[srcset]'); if (so) src = bestSrcset(so.getAttribute('srcset')); }
+  if (!src) return '';
+  try { return new URL(src, document.baseURI).href; } catch { return src; }
+}
+// Tiny glyphs (emoji, favicons, avatars, icons) are page furniture, not content.
+function sizable(n) {
+  let w = n.naturalWidth || 0, h = n.naturalHeight || 0;
+  const r = n.getBoundingClientRect ? n.getBoundingClientRect() : { width: 0, height: 0 };
+  w = Math.max(w, r.width || 0); h = Math.max(h, r.height || 0);
+  if (!w && !h) return true; // not laid out yet (lazy): keep
+  return !(w < 40 && h < 40);
+}
+function altOf(n) { return (n.getAttribute('alt') || n.getAttribute('aria-label') || n.getAttribute('title') || '').replace(/[\[\]\n]+/g, ' ').trim(); }
+function mdSafe(u) { return u.replace(/\(/g, '%28').replace(/\)/g, '%29').replace(/\s/g, '%20'); }
+function canvasUri(c) {
+  try {
+    if (!c.width || !c.height || (c.width < 60 && c.height < 60)) return '';
+    const u = c.toDataURL('image/png');
+    return u && u.length > 200 ? u : '';
+  } catch { return ''; } // tainted canvas
+}
+function svgUri(s) {
+  try {
+    const r = s.getBoundingClientRect();
+    if (r.width < 120 || r.height < 80) return '';
+    const c = s.cloneNode(true);
+    if (!c.getAttribute('xmlns')) c.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
+    if (!c.getAttribute('width')) c.setAttribute('width', Math.round(r.width));
+    if (!c.getAttribute('height')) c.setAttribute('height', Math.round(r.height));
+    const xml = new XMLSerializer().serializeToString(c);
+    return 'data:image/svg+xml;base64,' + btoa(unescape(encodeURIComponent(xml)));
+  } catch { return ''; }
+}
+function bgImage(n) {
+  const st = n.getAttribute && n.getAttribute('style');
+  if (!st || !/url\(/i.test(st)) return '';
+  try {
+    const m = /url\(["']?([^"')]+)["']?\)/i.exec(getComputedStyle(n).backgroundImage || '');
+    if (!m) return '';
+    const r = n.getBoundingClientRect();
+    if (r.width < 60 && r.height < 60) return '';
+    return new URL(m[1], document.baseURI).href;
+  } catch { return ''; }
+}
+
 CV.toMarkdown = function (root) {
+  const seen = new Set();
+  const pic = (alt, src) => {
+    if (!src || seen.has(src)) return '';
+    seen.add(src);
+    return '![' + alt + '](' + (src.startsWith('data:') ? src : mdSafe(src)) + ')';
+  };
+  // Images that sit inside a <button>/role=button wrapper (Gemini, ChatGPT, Claude uploads): keep them, drop the chrome.
+  function mediaIn(n) {
+    const out = [];
+    n.querySelectorAll('img, picture img, canvas, video[poster]').forEach((m) => {
+      const t = m.tagName.toLowerCase();
+      if (t === 'img') { if (sizable(m)) out.push(pic(altOf(m), imgSrc(m))); }
+      else if (t === 'canvas') out.push(pic('canvas', canvasUri(m)));
+      else out.push(pic('video', m.getAttribute('poster')));
+    });
+    return out.filter(Boolean).length ? '\n\n' + out.filter(Boolean).join('\n\n') + '\n\n' : '';
+  }
+
   const SKIP = new Set(['script', 'style', 'button', 'svg', 'noscript', 'textarea', 'input', 'select', 'canvas', 'video', 'audio', 'iframe', 'nav']);
   const BLOCK = new Set(['div', 'section', 'article', 'main', 'header', 'footer', 'aside', 'figure', 'figcaption', 'details', 'summary', 'dl', 'dt', 'dd']);
 
@@ -33,7 +126,20 @@ CV.toMarkdown = function (root) {
     if (n.nodeType === 3) return st.pre ? n.nodeValue : n.nodeValue.replace(/\s+/g, ' ');
     if (n.nodeType !== 1) return '';
     const tag = n.tagName.toLowerCase();
-    if (SKIP.has(tag)) return '';
+    if (SKIP.has(tag)) {
+      if (tag === 'button') return mediaIn(n);
+      if (tag === 'canvas') { const u = pic('chart', canvasUri(n)); return u ? '\n\n' + u + '\n\n' : ''; }
+      if (tag === 'svg') { if (n.closest('button,[role=button]')) return ''; const u = pic('figure', svgUri(n)); return u ? '\n\n' + u + '\n\n' : ''; }
+      if (tag === 'video' || tag === 'audio') {
+        const poster = tag === 'video' && n.getAttribute('poster');
+        const src = n.currentSrc || n.getAttribute('src') || (n.querySelector('source') && n.querySelector('source').src) || '';
+        const label = tag === 'video' ? 'Video' : 'Audio';
+        const p = poster ? pic(label, new URL(poster, document.baseURI).href) : '';
+        const l = src && /^https?:/i.test(src) ? '[' + label + '](' + mdSafe(src) + ')' : '';
+        return p || l ? '\n\n' + [p, l].filter(Boolean).join('\n\n') + '\n\n' : '';
+      }
+      return '';
+    }
 
     // KaTeX: take the TeX source from the MathML annotation, skip the visual copy
     if (n.classList && n.classList.contains('katex')) {
@@ -45,7 +151,14 @@ CV.toMarkdown = function (root) {
     }
     if (n.hidden || (n.style && n.style.display === 'none')) return '';
     if (n.classList && n.classList.contains('sr-only')) return '';
-    if (isUiChrome(n)) return '';
+    if (isUiChrome(n)) {
+      const role = (n.getAttribute && n.getAttribute('role') || '').toLowerCase();
+      return role === 'button' ? mediaIn(n) : '';
+    }
+    if (isThinking(n)) {
+      const inner = kids(n, st).replace(/\n{3,}/g, '\n\n').trim();
+      return inner ? '\n\n:::thinking\n' + inner + '\n:::\n\n' : '';
+    }
 
     switch (tag) {
       case 'h1': case 'h2': case 'h3': case 'h4': case 'h5': case 'h6': {
@@ -90,9 +203,9 @@ CV.toMarkdown = function (root) {
         return '[' + t + '](' + href + ')';
       }
       case 'img': {
-        const src = n.currentSrc || n.src || '';
-        if (!src || src.startsWith('data:') && src.length > 2000) return '';
-        return '![' + (n.alt || '') + '](' + src + ')';
+        if (!sizable(n)) return '';
+        const out = pic(altOf(n), imgSrc(n));
+        return out ? '\n\n' + out + '\n\n' : '';
       }
       case 'ul': case 'ol': {
         const ordered = tag === 'ol';
@@ -126,8 +239,11 @@ CV.toMarkdown = function (root) {
         rows.slice(1).forEach((r) => out.push(line(r)));
         return '\n\n' + out.join('\n') + '\n\n';
       }
-      default:
+      default: {
+        const bg = bgImage(n);
+        if (bg && !(n.textContent || '').trim()) { const o = pic('image', bg); if (o) return '\n\n' + o + '\n\n'; }
         return BLOCK.has(tag) ? '\n' + kids(n, st) + '\n' : kids(n, st);
+      }
     }
   }
 

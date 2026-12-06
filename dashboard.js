@@ -1,3 +1,4 @@
+import { allFolders, addFolder, removeFolder, cleanFolderName } from './lib/folders.js';
 import { getAll, deleteChat, saveChat, saveOrMerge } from './lib/db.js';
 import { avatarHtml } from './lib/avatar.js';
 import { chatKey, compareChats } from './lib/identity.js';
@@ -88,32 +89,30 @@ function renderInbox() {
           <div class="muted small">${n} messages · ${ago2(c.receivedAt || Date.now())}</div></div>
         <span class="ib-st ${st.cls}">${esc(st.text)}</span></div>
       <div class="ib-tags"><span class="muted small">Tags</span><input type="text" class="ib-tagsin" value="${esc(tags)}" placeholder="topic tags, comma separated" aria-label="Tags"></div>
-      <div class="ib-acts"><button class="primary" data-a="isave">Save to vault</button><button data-a="ipreview" aria-expanded="false">Preview</button><button data-a="iexport">Export…</button><button data-a="idiscard" class="danger">Discard</button></div>
+      <div class="ib-acts"><button class="primary" data-a="ipreview">Preview</button><button data-a="idiscard" class="danger">Discard</button></div>
       <div class="ib-pane" hidden></div>
     </article>`;
   }).join('') : '<div class="empty glass-in">Inbox is empty. Open a chat, click the Archiv AI icon and choose “Export this chat”. It appears here.</div>';
+}
+/** Preview popup: the full export screen (all options, theme, text size, select, copy, download, save) in a window over the Dashboard. */
+function openPreviewPopup(pid) {
+  if (document.querySelector('.pvpop')) return;
+  const w = document.createElement('div'); w.className = 'pvpop';
+  w.innerHTML = '<div class="pvpop-back"></div><div class="pvpop-win" role="dialog" aria-modal="true" aria-label="Preview"><button class="pvpop-x" aria-label="Close preview" title="Close (Esc)">×</button><iframe class="pvframe" title="Preview" src="export.html?id=' + encodeURIComponent(pid) + '&popup=1"></iframe></div>';
+  const close = () => { w.remove(); document.removeEventListener('keydown', onKey); window.removeEventListener('message', onMsg); document.body.style.overflow = ''; reload().catch(() => {}); };
+  const onKey = (e) => { if (e.key === 'Escape') close(); };
+  const onMsg = (e) => { if (e.data && e.data.archivAi === 'close-preview' && e.source === w.querySelector('iframe').contentWindow) close(); };
+  window.addEventListener('message', onMsg);
+  w.querySelector('.pvpop-x').onclick = close; w.querySelector('.pvpop-back').onclick = close; document.addEventListener('keydown', onKey);
+  document.body.style.overflow = 'hidden'; document.body.append(w);
 }
 $('inboxList').addEventListener('input', (e) => { if (e.target.classList.contains('ib-tagsin')) inboxTags[e.target.closest('.ib').dataset.pid] = e.target.value; });
 $('inboxList').addEventListener('click', async (e) => {
   const b = e.target.closest('button[data-a]'); if (!b) return;
   const card = b.closest('.ib'), pid = card.dataset.pid, c = inbox.find((x) => x.pid === pid);
   if (!c) return;
-  if (b.dataset.a === 'ipreview') {
-    const pane = card.querySelector('.ib-pane'), open = pane.hidden;
-    if (open && !pane.innerHTML) pane.innerHTML = c.messages.filter((m) => m.role !== 'section').map((m) => `<div class="m ${m.role}"><b>${m.role === 'user' ? 'You' : esc(c.siteName)}</b><pre>${esc(m.markdown)}</pre></div>`).join('');
-    pane.hidden = !open; b.setAttribute('aria-expanded', String(open)); b.textContent = open ? 'Hide preview' : 'Preview';
-    return;
-  }
-  if (b.dataset.a === 'iexport') { location.href = 'export.html?id=' + encodeURIComponent(pid); return; }
+  if (b.dataset.a === 'ipreview') { openPreviewPopup(pid); return; }
   if (b.dataset.a === 'idiscard') { await chrome.storage.local.remove('pending:' + pid); delete inboxTags[pid]; toast('Discarded'); return; }
-  if (b.dataset.a === 'isave') {
-    const tags = card.querySelector('.ib-tagsin').value.split(',').map((t) => t.trim()).filter(Boolean);
-    const { receivedAt, pid: _p, ...chat } = c; void receivedAt; void _p;
-    const r = await saveOrMerge({ ...chat, messages: chat.messages.filter((m) => m.role !== 'section') }, { tags });
-    await chrome.storage.local.remove('pending:' + pid); delete inboxTags[pid];
-    toast(r.status === 'updated' ? `Updated: +${r.added} new message${r.added === 1 ? '' : 's'}` : r.status === 'new' ? 'Saved to your vault' : 'Replaced the saved copy');
-    await reload();
-  }
 });
 chrome.storage.onChanged.addListener(async (ch, area) => {
   if (area !== 'local' || !Object.keys(ch).some((k) => k.startsWith('pending:'))) return;
@@ -329,15 +328,17 @@ function renderFoldersMini(stats) {
 function folderCard(x) {
   return `<div class="fcard" data-folder="${esc(x.name)}" tabindex="0" role="button">
     <div class="fcover" style="background:${folderGrad(x.name)}"><span class="fbadge">${x.count} chat${x.count === 1 ? '' : 's'}</span></div>
-    <b>${esc(x.name)}</b><small>~${compact(x.tokens)} tokens</small></div>`;
+    <b>${esc(x.name)}</b><small>${x.count ? '~' + compact(x.tokens) + ' tokens' : 'Empty'}</small>${x.count ? '' : `<button class="fdel" data-fdel="${esc(x.name)}" title="Delete empty folder" aria-label="Delete empty folder">×</button>`}</div>`;
 }
 
 /* ---------- library ---------- */
+let knownFolders = [];
+allFolders([]).then((f) => { knownFolders = f; });
 function fillFilters() {
   const sv = $('site').value, fv = $('folder').value;
   const sites = [...new Map(all.map((c) => [c.site, c.siteName])).entries()];
   $('site').innerHTML = '<option value="">All sites</option>' + sites.map(([id, n]) => `<option value="${esc(id)}">${esc(n)}</option>`).join('');
-  const folders = [...new Set(all.map((c) => c.folder).filter(Boolean))].sort();
+  const folders = [...new Set([...all.map((c) => c.folder).filter(Boolean), ...knownFolders])].sort();
   $('folder').innerHTML = '<option value="">All folders</option>' + folders.map((f) => `<option>${esc(f)}</option>`).join('');
   $('site').value = sv; $('folder').value = fv;
 }
@@ -374,9 +375,39 @@ function renderLibrary() {
 }
 
 /* ---------- folders / sites / settings ---------- */
-function renderFoldersAll() {
+async function foldersWithEmpty() {
   const stats = computeStats(all);
-  $('foldersAll').innerHTML = stats.folders.length ? stats.folders.map(folderCard).join('') : '<div class="empty glass-in" style="grid-column:1/-1">No folders yet.</div>';
+  const have = new Set(stats.folders.map((f) => f.name));
+  const extra = (await allFolders(all)).filter((n) => !have.has(n)).map((name) => ({ name, count: 0, tokens: 0, sites: new Set() }));
+  return [...stats.folders, ...extra].sort((a, b) => b.count - a.count || a.name.localeCompare(b.name));
+}
+async function renderFoldersAll() {
+  const list = await foldersWithEmpty();
+  $('foldersAll').innerHTML = list.length ? list.map(folderCard).join('') : '<div class="empty glass-in" style="grid-column:1/-1">No folders yet. Click “New folder” to make one.</div>';
+}
+async function createFolderFromInput() {
+  const inp = $('newFolderName'); const n = await addFolder(inp.value);
+  if (!n) { inp.focus(); return; }
+  inp.value = ''; $('newFolderRow').hidden = true; await renderFoldersAll(); fillFilters(); toast2('Folder “' + n + '” created');
+}
+function toast2(t) { const el = document.createElement('div'); el.className = 'toast show'; el.textContent = t; el.style.cssText = 'position:fixed;left:50%;bottom:28px;transform:translateX(-50%);z-index:999;padding:10px 16px;border-radius:12px;background:#1f1b3a;color:#fff'; document.body.append(el); setTimeout(() => el.remove(), 2200); }
+
+/** Pick a folder for a chat: existing, none, or a new name. Resolves to the name, '' for none, or null when cancelled. */
+function pickFolder(current) {
+  return new Promise(async (resolve) => {
+    const names = await allFolders(all);
+    const dlg = document.createElement('dialog'); dlg.className = 'fdlg';
+    dlg.innerHTML = `<form method="dialog"><h3>Folder</h3><select id="fdSel"><option value="">No folder</option>${names.map((n) => `<option ${n === current ? 'selected' : ''}>${esc(n)}</option>`).join('')}<option value="__new">+ New folder…</option></select><input id="fdNew" type="text" placeholder="New folder name" maxlength="60" hidden><div class="fdbtns"><button value="cancel" class="sm">Cancel</button><button value="ok" class="primary sm">Save</button></div></form>`;
+    document.body.append(dlg);
+    const sel = dlg.querySelector('#fdSel'), nw = dlg.querySelector('#fdNew');
+    sel.onchange = () => { nw.hidden = sel.value !== '__new'; if (!nw.hidden) nw.focus(); };
+    dlg.onclose = async () => {
+      let out = null;
+      if (dlg.returnValue === 'ok') out = sel.value === '__new' ? await addFolder(nw.value) : sel.value;
+      dlg.remove(); resolve(out);
+    };
+    dlg.showModal();
+  });
 }
 const TIER_LABEL = { web: 'AUTO', local: 'SELF-HOSTED', via: 'VIA', app: 'NO WEB PAGE' };
 let sitesInit = false;
@@ -508,6 +539,8 @@ document.addEventListener('click', async (e) => {
 
   const rc = t.closest('.rc, .qf');
   if (rc) { const c = all.find((x) => x.id === rc.dataset.id); if (c) openExport(c); return; }
+  const fd = t.closest('[data-fdel]');
+  if (fd) { e.stopPropagation(); await removeFolder(fd.dataset.fdel); knownFolders = knownFolders.filter((x) => x !== fd.dataset.fdel); await renderFoldersAll(); fillFilters(); return; }
   const fc = t.closest('.fcard');
   if (fc) {
     $('q').value = ''; activeTag = ''; $('site').value = '';
@@ -594,9 +627,9 @@ document.addEventListener('click', async (e) => {
     else if (a === 'tag') {
       const tags = prompt('Tags (comma separated)', (chat.tags || []).join(', '));
       if (tags === null) return;
-      const folder = prompt('Folder (blank for none)', chat.folder || '');
+      const folder = await pickFolder(chat.folder || '');
       if (folder === null) return;
-      await saveChat({ ...chat, tags: tags.split(',').map((x) => x.trim()).filter(Boolean), folder: folder.trim() });
+      await saveChat({ ...chat, tags: tags.split(',').map((x) => x.trim()).filter(Boolean), folder });
       await reload();
     } else if (a === 'del') {
       if (confirm('Delete "' + chat.title + '" from your vault? This cannot be undone.')) { await deleteChat(chat.id); picked.delete(chat.id); await reload(); }
@@ -620,6 +653,9 @@ document.addEventListener('change', (e) => {
 $('q').oninput = renderLibrary;
 $('site').onchange = renderLibrary;
 $('folder').onchange = renderLibrary;
+$('newFolderBtn').onclick = () => { $('newFolderRow').hidden = false; $('newFolderName').focus(); };
+$('newFolderMake').onclick = createFolderFromInput; $('newFolderCancel').onclick = () => { $('newFolderRow').hidden = true; $('newFolderName').value = ''; };
+$('newFolderName').onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); createFolderFromInput(); } else if (e.key === 'Escape') $('newFolderCancel').onclick(); };
 $('qf').oninput = renderQuickFind;
 $('period').onchange = () => { period = $('period').value; renderChart(); };
 $('globalSearch').addEventListener('keydown', (e) => { if (e.key === 'Enter') { $('q').value = $('globalSearch').value; location.hash = '#library'; renderLibrary(); } });
@@ -655,3 +691,4 @@ document.addEventListener('click', (e) => { if (!e.target.closest('.xfer') && $(
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && $('xferMenu')) $('xferMenu').hidden = true; });
 
 try { const v = chrome.runtime.getManifest().version; const el = document.getElementById('ver'); if (el) el.textContent = 'Archiv AI v' + v; } catch { /* ignore */ }
+
