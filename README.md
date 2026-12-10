@@ -7,11 +7,13 @@ Export ChatGPT, Claude, Gemini and 230+ other AI chats to **PDF, Word, image, Ma
 **Website:** https://www.socialmania99.com/archiv-ai/ · **Privacy:** [docs/privacy.html](docs/privacy.html)
 
 ## Watch the walkthrough
-<!-- INLINE PLAYER: in the GitHub editor, drag Archiv-AI-README-Video-under10MB.mp4 here. GitHub inserts a https://github.com/user-attachments/assets/... line. Keep that line, and delete the thumbnail below if you want only the player. -->
+<!-- INLINE PLAYER: in the GitHub editor, drag docs/ArchivAI-demo.mp4 here. GitHub inserts a https://github.com/user-attachments/assets/... line. Keep that line, and delete the thumbnail below if you want only the player. -->
 
-[![Archiv AI walkthrough video: click to watch on YouTube](docs/assets/video-poster.jpg)](https://youtu.be/EjymdaLmpWI)
+[![Archiv AI walkthrough video: click to watch on YouTube](docs/assets/video-poster.jpg)](https://youtu.be/g7SU_ihZGlU)
 
-▶ **[Watch in HD on YouTube](https://youtu.be/EjymdaLmpWI)**: a two-minute tour of download, install, export, library, dashboard, backup and Notion. The [website](https://www.socialmania99.com/archiv-ai/#video) also plays it in the page.
+▶ **[Watch the full tour on YouTube](https://youtu.be/g7SU_ihZGlU)** (2:41): install, one-click export, privacy tools, library, dashboard, context meter, backup, Obsidian and Notion.
+
+⚡ **[Watch the 1-minute Short](https://www.youtube.com/shorts/w9bexuuwIJw)** · 📥 **[Demo video (MP4)](docs/ArchivAI-demo.mp4)** The [website](https://www.socialmania99.com/archiv-ai/#video) also plays it in the page.
 
 ## Features
 - **One-tab Inbox.** "Export this chat" sends a *recent copy from <tool>* to a single Archiv AI tab. Preview, Save to vault, Export or Discard.

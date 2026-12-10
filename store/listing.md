@@ -68,6 +68,10 @@ Archiv AI lets a user export the AI chat conversation shown in a browser tab to 
 - Tick all three certifications: not sold, not used for unrelated purposes, not used for creditworthiness or lending.
 - Privacy policy URL: host `store/privacy-policy.html` (for example GitHub Pages) and paste the link.
 
+## Official video (optional field)
+- Full tour: https://youtu.be/g7SU_ihZGlU
+- Short: https://www.youtube.com/shorts/w9bexuuwIJw
+
 ## Assets (in `store/assets/`)
 - Screenshots 1280x800: `01` to `06`
 - Small promo tile 440x280, marquee 1400x560

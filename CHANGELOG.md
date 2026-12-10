@@ -12,6 +12,8 @@ Save chats from 15 AI platforms to PDF, Word, PNG, Markdown, HTML, JSON or text.
 5. Click **Open dashboard** in the popup. Use **Settings → Add sample chats** to see the dashboard filled in.
 
 ## What's new in v1.2.0
+- **New videos.** Full tour (2:41, https://youtu.be/g7SU_ihZGlU) and a 1-minute YouTube Short (https://www.youtube.com/shorts/w9bexuuwIJw) replace the old walkthrough. Website video section and README now point to them, with a Short link and a direct download of the demo (`docs/ArchivAI-demo.mp4`). New website poster image. No extension code changed for this.
+- **New logo in exports.** The PDF / HTML / image cover and the PDF page header now use the current Archiv AI folder logo instead of the old box icon.
 - **Simpler meter: context use + character count only.** The 5-hour / weekly token-limit tracker is gone everywhere (popup, on-page panel, background). The floating pill and panel keep the auto-detected context window per AI tool, tokens used, characters and words.
 - **Model and effort on replies + Enter to create folder** — each AI reply now shows the tool name with the model and thinking level (e.g. "Claude · Sonnet 4.5 · Extended thinking") in the preview, PDF/HTML/Word/Markdown/text and Notion exports; read from ChatGPT's data when available, otherwise from the model picker on the page. Pressing Enter in the Folder box creates the folder and selects it.
 - **One theme control, folder picker, cleaner dashboard** — the Theme dropdown now shows only in the Preview popup (the Style panel already has the swatches, so no double theme option); new folder picker on the export page (choose an existing folder with chat counts, or type a new one) and a confirmation when the typed name already holds saved chats.
