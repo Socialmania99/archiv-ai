@@ -24,7 +24,12 @@ async function setupMenus() {
 chrome.storage.onChanged.addListener((ch, area) => { if (area === 'sync' && ch.uiLang) setupMenus(); });
 
 // Pending exports now live in the dashboard Inbox until the user saves, exports or discards them.
-chrome.runtime.onInstalled.addListener(() => setupMenus());
+// One-time feedback form, opened in a new tab right after a fresh install (not on updates).
+const FEEDBACK_URL = 'https://docs.google.com/forms/d/e/1FAIpQLSci5YrmhQJ27PtCD_pR4Sq4ulARX5IdVbl-KZeE8rylxXClEg/viewform?usp=header';
+chrome.runtime.onInstalled.addListener((details) => {
+  setupMenus();
+  if (details && details.reason === 'install') chrome.tabs.create({ url: FEEDBACK_URL }).catch(() => {});
+});
 chrome.runtime.onStartup.addListener(() => { setupMenus(); dropCombined(); });
 
 // Combined documents are one-off; they never sit in the Inbox.

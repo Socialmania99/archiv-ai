@@ -12,6 +12,7 @@ Save chats from 15 AI platforms to PDF, Word, PNG, Markdown, HTML, JSON or text.
 5. Click **Open dashboard** in the popup. Use **Settings → Add sample chats** to see the dashboard filled in.
 
 ## What's new in v1.2.0
+- **Store description cleanup and install feedback form.** The package summary no longer lists file formats (Chrome Web Store keyword-spam rule). After a fresh install (not updates) Archiv AI opens an optional Google feedback form in a new tab; the privacy policy mentions it.
 - **New videos.** Full tour (2:41, https://youtu.be/g7SU_ihZGlU) and a 1-minute YouTube Short (https://www.youtube.com/shorts/w9bexuuwIJw) replace the old walkthrough. Website video section and README now point to them, with a Short link and a direct download of the demo (`docs/ArchivAI-demo.mp4`). New website poster image. No extension code changed for this.
 - **New logo in exports.** The PDF / HTML / image cover and the PDF page header now use the current Archiv AI folder logo instead of the old box icon.
 - **Simpler meter: context use + character count only.** The 5-hour / weekly token-limit tracker is gone everywhere (popup, on-page panel, background). The floating pill and panel keep the auto-detected context window per AI tool, tokens used, characters and words.
