@@ -4,7 +4,7 @@
 
 Export ChatGPT, Claude, Gemini and 230+ other AI chats to **PDF, Word, image, Markdown, HTML, JSON, text, Notion and Obsidian**, and keep a private, searchable library on your own computer. No account, no server, no tracking.
 
-**Website:** https://www.socialmania99.com/archiv-ai/ · **Privacy:** [docs/privacy.html](docs/privacy.html)
+**Install:** [Chrome Web Store](https://chromewebstore.google.com/detail/aiblbaikihodmpldcpdgeajkpcneoleo) · **Website:** https://www.socialmania99.com/archiv-ai/ · **Privacy:** [docs/privacy.html](docs/privacy.html)
 
 ## Watch the walkthrough
 <!-- INLINE PLAYER: in the GitHub editor, drag docs/ArchivAI-demo.mp4 here. GitHub inserts a https://github.com/user-attachments/assets/... line. Keep that line, and delete the thumbnail below if you want only the player. -->
@@ -32,7 +32,9 @@ Export ChatGPT, Claude, Gemini and 230+ other AI chats to **PDF, Word, image, Ma
 - **Platforms:** 239-tool directory (225 with logos), 15 hand-written adapters, auto-detect for any chat page, and Teach Archiv AI. Claude artifacts are appended (beta).
 
 ## Install
-**From a release:** download `archiv-ai-*.zip` from [Releases](../../releases), unzip, open `chrome://extensions`, enable *Developer mode*, *Load unpacked*, choose the folder.
+**Chrome Web Store (recommended):** [**Add Archiv AI to Chrome**](https://chromewebstore.google.com/detail/aiblbaikihodmpldcpdgeajkpcneoleo): free, updates automatically.
+
+**Manual (developer mode), from a release:** download `archiv-ai-*.zip` from [Releases](../../releases), unzip, open `chrome://extensions`, enable *Developer mode*, *Load unpacked*, choose the folder.
 
 **From source:** clone this repo and *Load unpacked* on the repo root. Build a store zip with `bash tools/build-store.sh` (output in `dist/`).
 
